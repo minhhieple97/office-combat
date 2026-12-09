@@ -1,7 +1,8 @@
-import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { endingStamps, type ActiveMatch, type MatchOwnerKey, type MatchSession } from '@/domain/entities/match.entity';
+import type { IProgressRepository } from '@/domain/ports/progress.repository.port';
 import type { IMatchRepository } from '@/domain/ports/match.repository.port';
 import type { AppDatabase } from '@/infrastructure/db/client';
 import { matchSessions, userUnlockedLoots } from '@/infrastructure/db/schema';
@@ -27,11 +28,14 @@ function toMatch(row: typeof matchSessions.$inferSelect, ownerKey: MatchOwnerKey
   return { ...state, status: row.status, endingStampCode: endingStampSchema.parse(row.endingStampCode), completedAt: row.completedAt };
 }
 
-function ownedMatch(id: string, ownerKey: MatchOwnerKey) {
-  const owner = ownerKey.startsWith('user:')
+function matchOwner(ownerKey: MatchOwnerKey) {
+  return ownerKey.startsWith('user:')
     ? eq(matchSessions.userId, ownerKey.slice(5))
     : eq(matchSessions.guestTokenHash, ownerKey.slice(6));
-  return and(eq(matchSessions.id, id), owner);
+}
+
+function ownedMatch(id: string, ownerKey: MatchOwnerKey) {
+  return and(eq(matchSessions.id, id), matchOwner(ownerKey));
 }
 
 function activeTurn(id: string, ownerKey: MatchOwnerKey, expectedTurnIndex: number) {
@@ -43,12 +47,25 @@ function stampRank(expression: SQL) {
   return sql`case ${expression} ${sql.join(ranks, sql` `)} else -1 end`;
 }
 
-export class D1MatchRepository implements IMatchRepository {
+export class D1MatchRepository implements IMatchRepository, IProgressRepository {
   constructor(private readonly db: AppDatabase) {}
 
   async get(id: string, ownerKey: MatchOwnerKey): Promise<MatchSession | null> {
     const [row] = await this.db.select().from(matchSessions).where(ownedMatch(id, ownerKey)).limit(1);
     return row ? toMatch(row, ownerKey) : null;
+  }
+
+  async listLoot(ownerKey: MatchOwnerKey) {
+    const rows = await this.db.select().from(userUnlockedLoots)
+      .where(eq(userUnlockedLoots.ownerKey, ownerKey))
+      .orderBy(desc(userUnlockedLoots.unlockedAt), userUnlockedLoots.scenarioId);
+    return rows.map((row) => ({ ...row, ownerKey }));
+  }
+
+  async listStamps(ownerKey: MatchOwnerKey) {
+    const rows = await this.db.selectDistinct({ code: matchSessions.endingStampCode }).from(matchSessions)
+      .where(and(matchOwner(ownerKey), isNotNull(matchSessions.endingStampCode)));
+    return rows.flatMap(({ code }) => code === null ? [] : [code]);
   }
 
   async create(match: ActiveMatch): Promise<void> {

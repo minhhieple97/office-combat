@@ -18,6 +18,8 @@ export default defineConfig({
           TEST_MIGRATIONS: await readD1Migrations(migrationsPath),
           TURNSTILE_ALLOW_LOCAL: "true",
           SEPAY_WEBHOOK_SECRET: "local-integration-payment-secret",
+          SEPAY_BANK: "MB",
+          SEPAY_ACCOUNT: "0000000000",
         },
       },
     })),

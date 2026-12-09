@@ -12,6 +12,10 @@
   --color-hard: var(--accent-hard);
   --color-soft: var(--accent-soft);
   --color-xray: var(--accent-xray);
+  --color-rapport: var(--accent-rapport);
+  --font-sans: "Be Vietnam Pro", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --font-hand: "Caveat", "Be Vietnam Pro", cursive;
 }
 
 @utility shadow-brutal {
@@ -29,6 +33,18 @@
   --accent-hard: #ff3b30;
   --accent-soft: #10b981;
   --accent-xray: #06b6d4;
+  --accent-rapport: #f43f5e;
+  --on-tactical: #ffffff;
+  --ink: #121215;
+  --paper: #ffffff;
+  --avatar-skin: #fde68a;
+  --avatar-rage: #fca5a5;
+  --xray-surface: #0f172a;
+  --xray-thought: #ff5c77;
+  --holo-dark: #4c1d95;
+  --holo-middle: #5b21b6;
+  --holo-light: #6d28d9;
+  --overlay: rgb(14 15 20 / 65%);
   --border-brutal: #121215;
   --shadow-brutal: 4px 4px 0px #121215;
   --dot-pattern: rgb(18 18 21 / 8%);
@@ -45,6 +61,7 @@
   --accent-hard: #fb7185;
   --accent-soft: #34d399;
   --accent-xray: #22d3ee;
+  --on-tactical: #0e0f14;
   --border-brutal: #e4e4e7;
   --shadow-brutal: 4px 4px 0px #000000;
   --dot-pattern: rgb(255 230 0 / 8%);
@@ -55,5 +72,98 @@ body {
   color: var(--foreground);
   background-color: var(--background);
   background-image: radial-gradient(var(--dot-pattern) 1px, transparent 1px);
-  background-size: 18px 18px;
+  background-size: 16px 16px;
+  font-weight: 600;
+}
+
+:focus-visible { outline: 2px solid var(--accent-xray); outline-offset: 4px; }
+
+@utility brutal-panel {
+  border: 2.5px solid var(--border-brutal);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-brutal);
+}
+
+@utility dossier-label {
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.app-frame { width: 100%; max-width: 64rem; margin-inline: auto; }
+.screen-content { padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); }
+.bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+@media (min-width: 768px) {
+  .screen-content { padding: 24px; }
+  .bottom-nav { position: static; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+.arena-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 390px;
+  margin-inline: auto;
+  padding: 12px 16px 28px;
+  perspective: 1000px;
+}
+
+.arena-card { touch-action: none; transform-style: preserve-3d; transform: rotate(var(--card-fan-angle, 0deg)); }
+.arena-card[data-style="hard"] { --card-accent: var(--accent-hard); --card-ink: var(--ink); }
+.arena-card[data-style="soft"] { --card-accent: var(--accent-soft); --card-ink: var(--ink); }
+.arena-card[data-style="tactical"] { --card-accent: var(--accent-tactical); --card-ink: var(--on-tactical); }
+.arena-card:first-child { --card-fan-angle: -3.5deg; }
+.arena-card:last-child { --card-fan-angle: 3.5deg; }
+.arena-stage { min-width: 0; }
+.arena-preview { background: var(--xray-surface); color: var(--paper); }
+.arena-shake { animation: arena-shake 150ms ease-out both; }
+@keyframes arena-shake {
+  25% { transform: translateX(-4px); }
+  60% { transform: translateX(4px); }
+}
+
+.xray-bubble {
+  background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--accent-xray) 10%, transparent) 0 2px, transparent 2px 6px), var(--xray-surface);
+  color: var(--xray-thought);
+  border-color: var(--accent-xray);
+}
+
+.result-stamp {
+  border: 4px double currentColor;
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: color-mix(in srgb, var(--accent-hard) 75%, var(--foreground));
+  transform: rotate(-7deg);
+  animation: stamp-impact 260ms cubic-bezier(.17,.84,.37,1.25) both;
+}
+@keyframes stamp-impact {
+  from { opacity: 0; transform: rotate(-14deg) scale(1.45); }
+  to { opacity: 1; transform: rotate(-7deg) scale(1); }
+}
+
+.holo-loot {
+  background: linear-gradient(125deg, var(--holo-light) 0%, var(--holo-middle) 45%, var(--accent-tactical) 55%, var(--holo-dark) 100%);
+  color: var(--paper);
+  text-shadow: 1px 1px 0 var(--holo-dark);
+  transform: perspective(650px) rotateX(var(--holo-y, 0deg)) rotateY(var(--holo-x, 0deg));
+  transition: transform 120ms ease-out;
+}
+
+@media (min-width: 1000px) {
+  .arena-layout {
+    grid-template-columns: minmax(0, 234px) minmax(0, 416px) minmax(0, 250px);
+    max-width: 1152px;
+    justify-content: center;
+    padding-top: 24px;
+    gap: 24px;
+  }
 }

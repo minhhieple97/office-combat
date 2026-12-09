@@ -1,0 +1,180 @@
+"use client";
+
+import type { AudioMode } from "@/types/audio.types";
+
+type Note = {
+  from: number; to: number; seconds: number; type: OscillatorType; gain: number; delay?: number;
+};
+
+const sounds = {
+  zalo_ping: [
+    { from: 710, to: 750, seconds: 0.09, type: "sine", gain: 0.13 },
+    { from: 960, to: 970, seconds: 0.12, type: "sine", gain: 0.11, delay: 0.08 },
+  ],
+  traxanh_chime: [
+    { from: 610, to: 605, seconds: 0.18, type: "sine", gain: 0.14 },
+    { from: 915, to: 912, seconds: 0.19, type: "sine", gain: 0.10, delay: 0.06 },
+  ],
+  boss_slam: [
+    { from: 125, to: 37, seconds: 0.16, type: "triangle", gain: 0.28 },
+    { from: 60, to: 23, seconds: 0.15, type: "sine", gain: 0.18, delay: 0.012 },
+  ],
+  card: [{ from: 410, to: 180, seconds: 0.085, type: "triangle", gain: 0.065 }],
+  cast: [{ from: 145, to: 580, seconds: 0.14, type: "triangle", gain: 0.10 }],
+  success: [
+    { from: 523, to: 523, seconds: 0.18, type: "sine", gain: 0.11 },
+    { from: 659, to: 659, seconds: 0.18, type: "sine", gain: 0.11, delay: 0.065 },
+    { from: 784, to: 784, seconds: 0.20, type: "sine", gain: 0.11, delay: 0.13 },
+  ],
+  fail: [{ from: 190, to: 71, seconds: 0.19, type: "triangle", gain: 0.13 }],
+  xray: [
+    { from: 380, to: 1650, seconds: 0.21, type: "triangle", gain: 0.085 },
+    { from: 1030, to: 1029, seconds: 0.10, type: "sine", gain: 0.10, delay: 0.20 },
+  ],
+  stamp: [
+    { from: 162, to: 39, seconds: 0.13, type: "triangle", gain: 0.30 },
+    { from: 80, to: 31, seconds: 0.14, type: "sine", gain: 0.20, delay: 0.016 },
+  ],
+  copy: [{ from: 710, to: 810, seconds: 0.10, type: "sine", gain: 0.09 }],
+} as const satisfies Record<string, readonly Note[]>;
+
+export type SoundCue = keyof typeof sounds;
+type VoiceUrl = string | null | undefined;
+
+const silentWav = "data:audio/wav;base64,UklGRiUAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACA";
+
+function waitForVoice(voice: HTMLAudioElement, url: string, signal: AbortSignal) {
+  return new Promise<"done" | "blocked">((resolve) => {
+    const onEnd = () => { if (voice.ended) finish("done"); };
+    const onError = () => { if (voice.error) finish("done"); };
+    const onAbort = () => finish("done");
+    function finish(result: "done" | "blocked") {
+      voice.removeEventListener("ended", onEnd);
+      voice.removeEventListener("error", onError);
+      signal.removeEventListener("abort", onAbort);
+      resolve(result);
+    }
+    voice.addEventListener("ended", onEnd);
+    voice.addEventListener("error", onError);
+    signal.addEventListener("abort", onAbort);
+    voice.src = url;
+    void voice.play().catch((error: unknown) => {
+      finish(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "done");
+    });
+  });
+}
+
+class SoundManager {
+  private context: AudioContext | undefined;
+  private voice: HTMLAudioElement | undefined;
+  private sequence: AbortController | undefined;
+  private pendingVoice: VoiceUrl[] | undefined;
+  private mode: AudioMode = "muted";
+  private readonly oscillators = new Set<OscillatorNode>();
+
+  setMode(mode: AudioMode) {
+    this.mode = mode;
+    if (mode !== "full") this.stopVoice();
+    if (mode === "muted") {
+      for (const oscillator of this.oscillators) oscillator.stop();
+      this.oscillators.clear();
+    }
+  }
+
+  unlock() {
+    if (typeof window === "undefined") return;
+    const Context = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (Context) {
+      this.context ??= new Context();
+      if (this.context.state !== "running") void this.context.resume().catch(() => {});
+    }
+    if (!this.voice) {
+      const voice = new Audio();
+      this.voice = voice;
+      if (!this.pendingVoice) {
+        voice.src = silentWav;
+        void voice.play().catch(() => {
+          if (this.voice === voice && voice.getAttribute("src") === silentWav) this.voice = undefined;
+        });
+      }
+    }
+    if (this.pendingVoice) void this.playVoice(...this.pendingVoice);
+  }
+
+  playSfx(cue: string | null) {
+    if (this.mode === "muted" || !this.context || !cue || !Object.hasOwn(sounds, cue)) return;
+    for (const note of sounds[cue as SoundCue]) this.playNote(this.context, note);
+  }
+
+  private playNote(context: AudioContext, note: Note) {
+    const start = context.currentTime + (note.delay ?? 0);
+    const end = start + note.seconds;
+    const oscillator = context.createOscillator();
+    const volume = context.createGain();
+    oscillator.type = note.type;
+    oscillator.frequency.setValueAtTime(note.from, start);
+    oscillator.frequency.exponentialRampToValueAtTime(note.to, end);
+    volume.gain.setValueAtTime(0.001, start);
+    volume.gain.exponentialRampToValueAtTime(note.gain, start + 0.012);
+    volume.gain.exponentialRampToValueAtTime(0.001, end);
+    oscillator.connect(volume).connect(context.destination);
+    this.oscillators.add(oscillator);
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      volume.disconnect();
+      this.oscillators.delete(oscillator);
+    };
+    oscillator.start(start);
+    oscillator.stop(end);
+  }
+
+  async playVoice(...urls: VoiceUrl[]) {
+    if (this.mode !== "full") return;
+    this.stopVoice();
+    const voice = this.voice;
+    if (!voice) {
+      this.pendingVoice = urls;
+      return;
+    }
+    const sequence = new AbortController();
+    this.sequence = sequence;
+    for (const [index, url] of urls.entries()) {
+      if (sequence.signal.aborted) return;
+      if (!url) continue;
+      const result = await waitForVoice(voice, url, sequence.signal);
+      if (result === "blocked" && !sequence.signal.aborted) {
+        this.pendingVoice = urls.slice(index);
+        break;
+      }
+    }
+    if (this.sequence === sequence) this.sequence = undefined;
+  }
+
+  stopVoice() {
+    this.pendingVoice = undefined;
+    this.sequence?.abort();
+    this.sequence = undefined;
+    if (!this.voice) return;
+    this.voice.pause();
+    // Keep the primed element for Safari. Clearing src releases the old media request.
+    if (this.voice.hasAttribute("src") && this.voice.getAttribute("src") !== silentWav) {
+      this.voice.removeAttribute("src");
+      this.voice.load();
+    }
+  }
+}
+
+export const soundManager = new SoundManager();
+
+export function bindSoundUnlock() {
+  const unlock = (event: Event) => {
+    if (!event.isTrusted) return;
+    if (event instanceof PointerEvent && event.type === "pointerdown" && event.pointerType !== "mouse") return;
+    soundManager.unlock();
+  };
+  const events = ["pointerdown", "pointerup", "click", "keydown"];
+  for (const event of events) window.addEventListener(event, unlock, true);
+  return () => {
+    for (const event of events) window.removeEventListener(event, unlock, true);
+  };
+}

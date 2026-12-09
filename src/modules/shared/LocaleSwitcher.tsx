@@ -12,9 +12,9 @@ export function LocaleSwitcher() {
   const search = useSearchParams().toString();
 
   return (
-    <Button asChild variant="outline">
-      <Link href={search ? `${pathname}?${search}` : pathname} locale={locale} hrefLang={locale}>
-        {t(locale)}
+    <Button asChild variant="outline" size="icon">
+      <Link href={search ? `${pathname}?${search}` : pathname} locale={locale} hrefLang={locale} aria-label={t(locale)} className="dossier-label">
+        {t(locale === "vi" ? "shortVi" : "shortEn")}
       </Link>
     </Button>
   );

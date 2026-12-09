@@ -2,12 +2,21 @@ import { and, eq, isNotNull, isNull, notExists } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 
 import type { MatchOwnerKey } from '@/domain/entities/match.entity';
-import type { IPaymentRepository, PaymentSettlement } from '@/domain/ports/payment.repository.port';
+import type { CheckoutOrder, ICheckoutRepository, PaymentSettlement } from '@/domain/ports/payment.repository.port';
 import type { AppDatabase } from '@/infrastructure/db/client';
 import { paymentOrders } from '@/infrastructure/db/schema';
 
-export class D1PaymentRepository implements IPaymentRepository {
+export class D1PaymentRepository implements ICheckoutRepository {
   constructor(private readonly db: AppDatabase) {}
+
+  async openOrder(order: CheckoutOrder) {
+    await this.db.insert(paymentOrders).values(order).onConflictDoNothing();
+    const [saved] = await this.db.select({ paidAt: paymentOrders.paidAt }).from(paymentOrders)
+      .where(and(eq(paymentOrders.code, order.code), eq(paymentOrders.ownerKey, order.ownerKey),
+        eq(paymentOrders.amount, order.amount))).limit(1);
+    if (!saved) throw new Error('Checkout order does not match its owner and amount.');
+    return saved;
+  }
 
   async settle({ orderCode, eventId, amount, now }: PaymentSettlement): Promise<'paid' | 'duplicate' | 'ignored'> {
     const matchingOrder = and(eq(paymentOrders.code, orderCode), eq(paymentOrders.amount, amount));

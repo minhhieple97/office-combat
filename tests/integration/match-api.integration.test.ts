@@ -1,9 +1,10 @@
+import { GET as getCollection } from "@/app/api/v1/collection/route";
 import { env } from "cloudflare:workers";
 import { expect, test } from "vitest";
 import { z } from "zod";
 import { POST as playCard } from "@/app/api/v1/matches/[id]/turn/route";
 import { POST as revealXray } from "@/app/api/v1/matches/[id]/xray/route";
-import { data, expectError, openGuestMatch, post } from "./api-requests";
+import { data, expectError, openGuestMatch, origin, post } from "./api-requests";
 
 const playableTurn = z.looseObject({
   turnIndex: z.number(),
@@ -95,6 +96,19 @@ test("only the guest owner can reveal the current thought and complete an idempo
     .bind(`guest:${hash}`).all();
   expect(loot.results).toEqual([{ scenario_id: "late-night-ping", best_stamp_code: "MASTER_NEGOTIATOR" }]);
   await expectError(await game.play(thirdCard, 2), 409, "INVALID_TURN");
+
+  const collection = (owner: string) => getCollection(new Request(`${origin}/api/v1/collection?locale=en`, {
+    headers: { cookie: owner },
+  }));
+  const saved = await collection(cookie);
+  expect(saved.headers.get("Cache-Control")).toBe("no-store");
+  expect(await saved.json()).toMatchObject({ ok: true, data: {
+    cards: [{ scenarioId: "late-night-ping", scenarioTitle: "The 10:30 PM Slack ping", stamp: "MASTER_NEGOTIATOR" }],
+    stamps: ["MASTER_NEGOTIATOR"], hasPro: false,
+  } });
+  expect(await (await collection(intruder.cookie)).json()).toEqual({
+    ok: true, data: { cards: [], stamps: [], hasPro: false },
+  });
 });
 
 test("competing cards keep the winning branch and completion keeps the best stamp for a returning guest", async () => {

@@ -1,7 +1,7 @@
 import { DomainError } from "@/domain/errors/domain-errors";
 import type { MatchOwnerKey } from "@/domain/entities/match.entity";
 
-const guestCookie = "arena_guest";
+export const guestCookie = "arena_guest";
 const guestTokenPattern = /^[0-9a-f]{64}$/;
 
 export function assertSameOrigin(request: Request) {
@@ -35,6 +35,14 @@ export async function startGuest(request: Request) {
   const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
   const cookie = `${guestCookie}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secure}`;
   return { ownerKey: await ownerFor(token), cookie };
+}
+
+export function guestOwner(token?: string) {
+  return token && guestTokenPattern.test(token) ? ownerFor(token) : undefined;
+}
+
+export function optionalGuest(request: Request) {
+  return guestOwner(readGuestToken(request));
 }
 
 export function requireGuest(request: Request) {

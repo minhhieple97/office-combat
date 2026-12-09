@@ -31,7 +31,7 @@ const moodLabels = {
   impressed: { vi: "Nể phục", en: "Impressed" },
 };
 
-function audioKey(locale: (typeof seedLocales)[number], slug: string, line: string): string {
+export function audioKey(locale: (typeof seedLocales)[number], slug: string, line: string): string {
   return `voices/${locale}/${slug}/${line}.opus`;
 }
 

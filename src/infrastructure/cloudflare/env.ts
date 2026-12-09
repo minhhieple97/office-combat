@@ -17,6 +17,9 @@ const providerConfigSchema = z.object({
   PUBLIC_R2_CDN_URL: httpUrl.refine((value) => !new URL(value).search, 'Expected a media base URL without a query.').optional(),
   TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
   TURNSTILE_ALLOW_LOCAL: z.enum(['true', 'false']).optional(),
+  SEPAY_BANK: z.string().regex(/^[A-Za-z0-9]{2,24}$/).optional(),
+  SEPAY_ACCOUNT: z.string().regex(/^[A-Za-z0-9]{4,34}$/).optional(),
+  TURNSTILE_SITE_KEY: z.string().min(1).optional(),
   SEPAY_WEBHOOK_SECRET: z.string().min(1).optional(),
 });
 

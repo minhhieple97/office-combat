@@ -1,8 +1,10 @@
+import { GET as paymentStatus, POST as openCheckout } from "@/app/api/v1/payment/route";
 import { env } from "cloudflare:workers";
+import { z } from "zod";
 import { expect, test } from "vitest";
 import { POST as createMatch } from "@/app/api/v1/matches/route";
 import { POST as paymentWebhook } from "@/app/api/v1/webhooks/payment/route";
-import { expectError, openGuestMatch, origin, post } from "./api-requests";
+import { data, expectError, openGuestMatch, origin, post } from "./api-requests";
 
 const encoder = new TextEncoder();
 const event = { id: 92704, code: "SEVN63DC8E5C", transferType: "in", transferAmount: 49000 };
@@ -66,4 +68,28 @@ test("SePay settlement grants access exactly once and only to the owner of the m
     { code: "SECOND-ORDER", provider_event_id: null },
     { code: event.code, provider_event_id: String(event.id) },
   ]);
+});
+
+test("checkout creates one guest-owned order, quotes the real reference and confirms only from the webhook", async () => {
+  const { cookie } = await openGuestMatch();
+  const checkout = () => openCheckout(post("/api/v1/payment", {}, { cookie }));
+  const status = (owner?: string) => paymentStatus(new Request(`${origin}/api/v1/payment`, {
+    headers: owner ? { cookie: owner } : undefined,
+  }));
+  const orderSchema = z.object({ status: z.literal("pending"), code: z.string(), amount: z.number(), qrUrl: z.url() });
+  const orders = await Promise.all([checkout(), checkout()]);
+  const [order, repeated] = await Promise.all(orders.map((response) => data(response, orderSchema)));
+  expect(repeated).toEqual(order);
+  if (!order) throw new Error("Checkout did not return an order");
+  expect(order.code).toMatch(/^CSTC[A-F0-9]{20}$/);
+  expect(order.amount).toBe(49000);
+  expect(new URL(order.qrUrl).searchParams.get("des")).toBe(order.code);
+  expect(await (await status(cookie)).json()).toEqual({ ok: true, data: { paid: false } });
+  const applied = await paymentWebhook(await webhookRequest({ ...event, code: order.code }));
+  expect(await applied.json()).toMatchObject({ data: "paid" });
+  expect(await (await status(cookie)).json()).toEqual({ ok: true, data: { paid: true } });
+  expect(await (await status()).json()).toEqual({ ok: true, data: { paid: false } });
+  expect(await (await checkout()).json()).toEqual({ ok: true, data: { status: "paid" } });
+  await expectError(await openCheckout(post("/api/v1/payment", {}, { origin: "https://outside.example", cookie })),
+    403, "ORIGIN_MISMATCH");
 });

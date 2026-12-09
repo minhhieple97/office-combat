@@ -1,0 +1,151 @@
+import { createHmac } from "node:crypto";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+async function noOverflow(page: Page) {
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 375);
+}
+
+async function flick(page: Page, card: Locator, touch: boolean) {
+  await card.scrollIntoViewIfNeeded();
+  const box = await card.boundingBox();
+  if (!box) throw new Error("Could not locate the battle card");
+  const x = Math.round(box.x + box.width / 2);
+  const y = Math.round(box.y + box.height / 2);
+  if (!touch) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 85, { steps: 5 });
+    await page.mouse.up();
+    return;
+  }
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (const distance of [10, 35, 65, 85]) {
+      await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
+    }
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } finally {
+    await session.detach();
+  }
+}
+
+test("play three turns, reveal a thought, copy a reply and reopen durable loot", async ({ page, context }, info) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const errors: string[] = [];
+  const turns: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (/hydrat(ion|ed)|server rendered html/i.test(message.text())) errors.push(message.text());
+  });
+  page.on("response", (response) => {
+    if (response.url().endsWith("/turn")) turns.push(`${response.status()}`);
+  });
+  await page.goto("/vi");
+  await expect(page.getByRole("navigation", { name: "Hồ sơ đấu thủ" }).getByRole("link")).toHaveCount(2);
+  await noOverflow(page);
+  await page.getByRole("link", { name: "Vào trận ngay" }).click();
+  await expect(page).toHaveURL(/\/vi\/play\/late-night-ping$/);
+  await page.getByRole("button", { name: "Bắt đầu", exact: true }).click();
+  await expect(page.getByText("Hiệp 1/3", { exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "X-Quang", exact: true }).click();
+  await expect(page.getByText("Suy nghĩ thật", { exact: true })).toBeVisible();
+  await expect(page.getByText(/khỏi phải hỏi khách/)).toBeVisible();
+  await noOverflow(page);
+
+  let card = page.locator('button[data-style="tactical"]');
+  await card.click();
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("img", { name: /Biến động/ }).first()).toBeAttached();
+  const selectedBox = await card.boundingBox();
+  if (!selectedBox) throw new Error("Selected card is missing");
+  await page.mouse.move(selectedBox.x + selectedBox.width / 2, selectedBox.y + selectedBox.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(420);
+  await page.mouse.up();
+  await expect(page.getByText("Hiệp 1/3", { exact: true }).first()).toBeVisible();
+  expect(turns).toEqual([]);
+  await flick(page, card, info.project.name === "mobile");
+  await expect(page.getByText("Hiệp 2/3", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Suy nghĩ thật", { exact: true })).toHaveCount(0);
+
+  for (const round of [2, 3]) {
+    card = page.locator('button[data-style="tactical"]');
+    await card.click();
+    const cast = page.getByRole("button", { name: "Tung chiêu", exact: true });
+    await cast.evaluate((button) => { if (button instanceof HTMLButtonElement) { button.click(); button.click(); } });
+    if (round === 2) await expect(page.getByText("Hiệp 3/3", { exact: true }).first()).toBeVisible();
+  }
+  await expect(page.getByText(/Cao thủ đàm phán · CỘP!/i)).toBeVisible();
+  await expect(page.getByText("Đã mở khóa bí kíp")).toBeVisible();
+  await expect.poll(() => turns).toEqual(["200", "200", "200"]);
+  await page.getByRole("tab", { name: "Email" }).click();
+  const reply = await page.locator("blockquote").innerText();
+  await page.getByRole("button", { name: "Sao chép", exact: true }).click();
+  await expect(page.getByText("Đã sao chép", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(reply);
+  await noOverflow(page);
+
+  await expect(page.getByRole("link", { name: "Chơi tiếp" })).toHaveAttribute("href", "/vi/play/credit-stealer");
+  await page.getByRole("link", { name: "Về sảnh" }).filter({ visible: true }).first().click();
+  await page.getByRole("link", { name: "Tủ bí kíp" }).click();
+  await expect(page.getByText("Đã sưu tầm 1/3 bí kíp · 1/5 dấu mộc")).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Dấu mộc" }).click();
+  const stamp = page.getByRole("listitem").filter({ hasText: "Cao thủ đàm phán" });
+  await expect(stamp).toBeVisible();
+  await expect(stamp.getByText("Chưa mở khóa")).toHaveCount(0);
+  await noOverflow(page);
+  expect(errors).toEqual([]);
+});
+
+test("boss rage reacts in round two and a knockout ends the match early", async ({ page }) => {
+  await page.goto("/en/play/late-night-ping");
+  await page.getByRole("button", { name: "Start match" }).click();
+  for (const round of [1, 2]) {
+    await page.locator('button[data-style="hard"]').click();
+    await page.getByRole("button", { name: "Play card", exact: true }).click();
+    if (round === 1) {
+      const stage = page.getByRole("region", { name: "Opponent stage" });
+      await expect(stage).toHaveClass(/arena-shake/);
+      await page.getByRole("button", { name: "X-Ray", exact: true }).click();
+      await expect(page.getByText("Inner thoughts")).toBeVisible();
+    }
+  }
+  await expect(page.getByText(/Bridge burner · THUMP!/i)).toBeVisible();
+  await noOverflow(page);
+});
+
+test("VietQR dialog uses the server order and the audio sheet is reachable afterwards", async ({ page }) => {
+  await page.route("https://vietqr.app/**", (route) => route.abort());
+  await page.goto("/vi");
+  const result = page.waitForResponse((res) => res.url().endsWith("/api/v1/payment") && res.request().method() === "POST");
+  await page.getByRole("button", { name: "Mở khóa Pro" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("49.000 ₫")).toBeVisible();
+  const response = await result;
+  if (process.env.E2E_SEPAY_CONFIGURED === "1" || response.ok()) {
+    expect(response.status()).toBe(200);
+    await expect(dialog.getByText(/^CSTC[A-F0-9]{20}$/)).toBeVisible();
+    await expect(dialog.getByText("Đang chờ thanh toán…")).toBeVisible();
+    const secret = process.env.E2E_SEPAY_WEBHOOK_SECRET;
+    if (secret) {
+      const code = await dialog.getByText(/^CSTC[A-F0-9]{20}$/).innerText();
+      const data = JSON.stringify({ id: Date.now(), code, transferType: "in", transferAmount: 49000 });
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const signature = createHmac("sha256", secret).update(`${timestamp}.${data}`).digest("hex");
+      const webhook = await page.request.post("/api/v1/webhooks/payment", {
+        data, headers: { "Content-Type": "application/json", "X-SePay-Timestamp": timestamp, "X-SePay-Signature": `sha256=${signature}` },
+      });
+      expect(await webhook.json()).toMatchObject({ data: "paid" });
+      await expect(dialog.getByText("Đã kích hoạt Pro")).toBeVisible();
+    }
+  } else {
+    expect(response.status()).toBe(503);
+    await expect(dialog.getByText("Thanh toán chưa được cấu hình.")).toBeVisible();
+  }
+  await noOverflow(page);
+  await dialog.getByRole("button", { name: "Đóng", exact: true }).click();
+  await page.getByRole("button", { name: "Cài đặt âm thanh" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Chỉ hiệu ứng · SFX" })).toBeVisible();
+});

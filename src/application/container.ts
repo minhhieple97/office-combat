@@ -1,5 +1,7 @@
 import { RateLimiterService } from '@/application/services/rate-limiter.service';
 import { VoiceRouterService } from '@/application/services/voice-router.service';
+import { GetCollectionUseCase } from '@/application/use-cases/get-collection.usecase';
+import { OpenCheckoutUseCase } from '@/application/use-cases/open-checkout.usecase';
 import { ListScenariosUseCase } from '@/application/use-cases/list-scenarios.usecase';
 import { PlayCardUseCase } from '@/application/use-cases/play-card.usecase';
 import { RevealXrayUseCase } from '@/application/use-cases/reveal-xray.usecase';
@@ -48,7 +50,14 @@ export function createContainer(env: CloudflareEnv) {
     : new NoopMockLLMProvider();
   const audioUrl = (key: string) => storage.url(key);
 
+  const checkout = config.SEPAY_WEBHOOK_SECRET && config.SEPAY_BANK && config.SEPAY_ACCOUNT
+    ? { bank: config.SEPAY_BANK, account: config.SEPAY_ACCOUNT } : undefined;
+
   return {
+    getCollection: new GetCollectionUseCase(matches, scenarios, payments),
+    openCheckout: new OpenCheckoutUseCase(payments, checkout),
+    paymentStatus: (ownerKey: Parameters<typeof payments.hasAccess>[0]) => payments.hasAccess(ownerKey),
+    turnstileSiteKey: config.TURNSTILE_SITE_KEY,
     listScenarios: new ListScenariosUseCase(scenarios, cache),
     startMatch: new StartMatchUseCase(scenarios, matches, turnstile, payments, audioUrl),
     playCard: new PlayCardUseCase(scenarios, matches, audioUrl),
