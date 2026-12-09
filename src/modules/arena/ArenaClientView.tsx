@@ -3,6 +3,7 @@
 import { ArrowLeft, Eye, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import type { ResumedMatch } from "@/application/dtos/match.dto";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
@@ -21,7 +22,9 @@ import { TacticalHand } from "./TacticalHand";
 import { Turnstile } from "./Turnstile";
 import { useArenaController } from "./useArenaController";
 
-export function ArenaClientView({ scenario, locale, siteKey, nextSlug }: { scenario: ScenarioSummary; locale: Locale; siteKey?: string; nextSlug?: string }) {
+export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, unavailable }: {
+  scenario: ScenarioSummary; locale: Locale; siteKey?: string; nextSlug?: string; resumed: ResumedMatch | null; unavailable: boolean;
+}) {
   const t = useTranslations("Arena");
   const l = useTranslations("Lobby");
   const site = useTranslations("Site");
@@ -35,8 +38,7 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug }: { scena
   const game = useArenaController(scenario, locale, {
     cast: (target, style) => fx.current?.cast(target, `--accent-${style}`),
     xray: () => fx.current?.xray(speech.current?.getBoundingClientRect()),
-    stamp: () => fx.current?.stamp(),
-  });
+  }, resumed);
   const active = game.state.status === "active" ? game.state : null;
   const stats = active?.match.stats ?? (game.state.status === "completed" ? game.state.result.stats : undefined);
   const round = active ? active.match.turn.turnIndex + 1 : game.journal.length;
@@ -66,7 +68,7 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug }: { scena
 
   return (
     <>
-      <div className="hidden min-[1000px]:block"><SiteHeader arenaNav /></div>
+      <div className="hidden min-[1000px]:block"><SiteHeader arenaNav localeBusy={game.busy} /></div>
       <main className="arena-layout relative">
         <aside className="hidden min-w-0 space-y-4 min-[1000px]:block">
           <div className="brutal-panel space-y-3 p-4">
@@ -77,13 +79,14 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug }: { scena
           </div>
           {stats && <SurvivalMeters stats={stats} risk={game.selected?.risk} delta={game.delta} round={round} vertical />}
         </aside>
-        <div className="arena-stage grid content-start gap-3">
+        <div className="grid min-w-0 content-start gap-3">
           <ArenaChrome round={round} active={!!active} thought={active?.thought ?? null} busy={game.busy} toggleXray={game.toggleXray} />
           {game.error && <section role="alert" className="brutal-panel border-hard p-3 text-sm">
-            {game.error === "INVALID_TURN" ? <>{t("stale")} <Button variant="outline" onClick={game.reset}>{t("retry")}</Button></>
+            {game.error === "INVALID_TURN" ? <>{t("stale")} <Button variant="outline" onClick={() => window.location.reload()}>{t("reloadMatch")}</Button></>
               : game.error === "PREMIUM_REQUIRED" ? <CheckoutDialog />
               : game.error === "TURNSTILE_FAILED" ? t("verificationFailed") : site("error")}
           </section>}
+          {unavailable && game.state.status === "ready" && <p role="status" className="brutal-panel p-3 text-sm">{t("unavailable")}</p>}
           {game.state.status === "ready" && <section className="brutal-panel grid gap-3 p-4">
             <Badge className="bg-primary text-primary-foreground">{t("intro")}</Badge>
             <h1 className="text-xl font-black">{scenario.title}</h1>
@@ -136,8 +139,8 @@ function ArenaChrome({ round, active, thought, busy, toggleXray }: {
       {round > 0 && <Badge className="bg-card">{t("turn", { number: round })}</Badge>}
     </div>
     <div className="flex items-center gap-1.5">
-      <div className="min-[1000px]:hidden"><AudioStealthToggle /></div>
-      {!active && <div className="flex items-center gap-1.5 min-[1000px]:hidden"><Suspense><LocaleSwitcher /></Suspense><ThemeToggle /></div>}
+      <div className="min-[1000px]:hidden"><AudioStealthToggle localeBusy={busy} /></div>
+      <div className="flex items-center gap-1.5 min-[1000px]:hidden"><Suspense><LocaleSwitcher busy={busy} /></Suspense>{!active && <ThemeToggle />}</div>
       {active && <Button className="rounded-full bg-xray px-2 text-(--ink) sm:px-3" type="button"
         disabled={busy} aria-pressed={thought !== null} onClick={toggleXray}><Eye size={18} />{thought !== null ? t("xrayActive") : t("xray")}</Button>}
     </div>

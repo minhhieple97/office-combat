@@ -2,10 +2,10 @@ import type { IPaymentRepository } from '../../domain/ports/payment.repository.p
 import type { PaymentEvent } from '../dtos/payment.dto';
 
 export class SettlePaymentUseCase {
-  constructor(private readonly payments: IPaymentRepository) {}
+  constructor(private readonly payments: IPaymentRepository, private readonly receivingAccount: string) {}
 
-  async execute({ code, id, transferType, transferAmount }: PaymentEvent) {
-    if (transferType !== 'in' || code === null) return 'ignored';
+  async execute({ accountNumber, code, id, transferType, transferAmount }: PaymentEvent) {
+    if (transferType !== 'in' || !code || accountNumber !== this.receivingAccount) return 'ignored';
     return this.payments.settle({
       orderCode: code,
       eventId: String(id),

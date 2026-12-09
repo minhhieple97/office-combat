@@ -27,13 +27,21 @@ async function ownerFor(token: string): Promise<MatchOwnerKey> {
   return `guest:${hex(new Uint8Array(digest))}`;
 }
 
-export async function startGuest(request: Request) {
-  const existing = readGuestToken(request);
-  if (existing) return { ownerKey: await ownerFor(existing) };
-
+function newGuest(request: Request) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
   const cookie = `${guestCookie}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secure}`;
+  return { token, cookie };
+}
+
+export function initializeGuest(request: Request) {
+  if (!readGuestToken(request)) return newGuest(request).cookie;
+}
+
+export async function startGuest(request: Request) {
+  const existing = readGuestToken(request);
+  if (existing) return { ownerKey: await ownerFor(existing) };
+  const { token, cookie } = newGuest(request);
   return { ownerKey: await ownerFor(token), cookie };
 }
 

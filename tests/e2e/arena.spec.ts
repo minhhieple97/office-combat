@@ -30,8 +30,8 @@ async function flick(page: Page, card: Locator, touch: boolean) {
   }
 }
 
-test("play three turns, reveal a thought, copy a reply and reopen durable loot", async ({ page, context }, info) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("play three turns, reveal a thought, copy a reply and reopen durable loot", async ({ page, context, browserName }, info) => {
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const errors: string[] = [];
   const turns: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -83,7 +83,7 @@ test("play three turns, reveal a thought, copy a reply and reopen durable loot",
   const reply = await page.locator("blockquote").innerText();
   await page.getByRole("button", { name: "Sao chép", exact: true }).click();
   await expect(page.getByText("Đã sao chép", { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(reply);
+  if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(reply);
   await noOverflow(page);
 
   await expect(page.getByRole("link", { name: "Chơi tiếp" })).toHaveAttribute("href", "/vi/play/credit-stealer");
@@ -116,14 +116,19 @@ test("boss rage reacts in round two and a knockout ends the match early", async 
   await noOverflow(page);
 });
 
-test("VietQR dialog uses the server order and the audio sheet is reachable afterwards", async ({ page }) => {
+test("VietQR dialog uses the server order and the audio sheet is reachable afterwards", async ({ page, context }) => {
   await page.route("https://vietqr.app/**", (route) => route.abort());
-  await page.goto("/vi");
+  const navigation = await page.goto("/vi");
+  const cookies = await navigation?.headerValues("set-cookie");
+  expect(cookies?.some((header) => header.includes("arena_guest=") && /; SameSite=Lax/i.test(header))).toBe(true);
+  const guest = (await context.cookies()).find(({ name }) => name === "arena_guest");
+  expect(guest).toMatchObject({ httpOnly: true, path: "/" });
   const result = page.waitForResponse((res) => res.url().endsWith("/api/v1/payment") && res.request().method() === "POST");
-  await page.getByRole("button", { name: "Mở khóa Pro" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Mở khóa Pro" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("49.000 ₫")).toBeVisible();
   const response = await result;
+  expect((await context.cookies()).find(({ name }) => name === "arena_guest")).toEqual(guest);
   if (process.env.E2E_SEPAY_CONFIGURED === "1" || response.ok()) {
     expect(response.status()).toBe(200);
     await expect(dialog.getByText(/^CSTC[A-F0-9]{20}$/)).toBeVisible();
@@ -131,13 +136,13 @@ test("VietQR dialog uses the server order and the audio sheet is reachable after
     const secret = process.env.E2E_SEPAY_WEBHOOK_SECRET;
     if (secret) {
       const code = await dialog.getByText(/^CSTC[A-F0-9]{20}$/).innerText();
-      const data = JSON.stringify({ id: Date.now(), code, transferType: "in", transferAmount: 49000 });
+      const data = JSON.stringify({ id: Date.now(), accountNumber: "0000000000", code, transferType: "in", transferAmount: 49000 });
       const timestamp = String(Math.floor(Date.now() / 1000));
       const signature = createHmac("sha256", secret).update(`${timestamp}.${data}`).digest("hex");
       const webhook = await page.request.post("/api/v1/webhooks/payment", {
         data, headers: { "Content-Type": "application/json", "X-SePay-Timestamp": timestamp, "X-SePay-Signature": `sha256=${signature}` },
       });
-      expect(await webhook.json()).toMatchObject({ data: "paid" });
+      expect(await webhook.json()).toEqual({ success: true });
       await expect(dialog.getByText("Đã kích hoạt Pro")).toBeVisible();
     }
   } else {
@@ -148,4 +153,82 @@ test("VietQR dialog uses the server order and the audio sheet is reachable after
   await dialog.getByRole("button", { name: "Đóng", exact: true }).click();
   await page.getByRole("button", { name: "Cài đặt âm thanh" }).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Chỉ hiệu ứng · SFX" })).toBeVisible();
+});
+
+test("reload and both locale switches retain the same match and round", async ({ page, browser, isMobile }) => {
+  const starts: string[] = [];
+  page.on("response", (response) => {
+    if (response.url().endsWith("/api/v1/matches") && response.request().method() === "POST") {
+      starts.push(response.url());
+    }
+  });
+  await page.goto("/vi/play/late-night-ping");
+  const started = page.waitForResponse((response) => response.url().endsWith("/api/v1/matches") && response.request().method() === "POST");
+  const start = page.getByRole("button", { name: "Bắt đầu", exact: true });
+  if (isMobile) await start.tap();
+  else await start.click();
+  const response = await started;
+  expect(response.status()).toBe(201);
+  const { data: { matchId } } = await response.json();
+  await page.getByRole("button", { name: "X-Quang", exact: true }).click();
+  await expect(page.getByText("Suy nghĩ thật", { exact: true })).toBeVisible();
+  await page.locator('button[data-style="tactical"]').click();
+  await page.getByRole("button", { name: "Tung chiêu", exact: true }).click();
+  await expect(page.getByText("Hiệp 2/3", { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Hiệp 2/3", { exact: true }).first()).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("match")).toBe(matchId);
+  await page.getByRole("link", { name: "English", exact: true }).click();
+  await expect(page.getByText("Round 2/3", { exact: true }).first()).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("match")).toBe(matchId);
+  await page.getByRole("button", { name: "X-Ray", exact: true }).click();
+  await expect(page.getByText("Inner thoughts")).toBeVisible();
+  await page.getByRole("link", { name: "Tiếng Việt", exact: true }).click();
+  await expect(page.getByText("Hiệp 2/3", { exact: true }).first()).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("match")).toBe(matchId);
+  expect(starts).toHaveLength(1);
+  await noOverflow(page);
+  const secondGuest = await browser.newPage();
+  try {
+    await secondGuest.goto(page.url());
+    await expect(secondGuest.getByText("Phiên chơi này không khả dụng trên thiết bị hiện tại.")).toBeVisible();
+    await expect(secondGuest.getByText("Hiệp 2/3", { exact: true })).toHaveCount(0);
+  } finally {
+    await secondGuest.close();
+  }
+});
+
+test("voice-free EN and an unavailable Opus codec leave combat usable at short viewport height", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 420 });
+  await page.addInitScript(() => {
+    const canPlayType = HTMLMediaElement.prototype.canPlayType;
+    HTMLMediaElement.prototype.canPlayType = function (type) {
+      if (!type.includes("opus")) return canPlayType.call(this, type);
+      document.documentElement.dataset.opusChecked = "true";
+      return "";
+    };
+  });
+  const media: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/media/voice") media.push(request.url());
+  });
+  await page.goto("/en/play/late-night-ping");
+  await page.getByRole("button", { name: "Audio settings" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Full · Voice and SFX" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: "Start match" }).press("Enter");
+  await page.locator('button[data-style="tactical"]').press("Enter");
+  await page.getByRole("button", { name: "Play card", exact: true }).press("Enter");
+  await expect(page.getByText("Round 2/3", { exact: true }).first()).toBeVisible();
+  expect(media).toEqual([]);
+  await page.getByRole("link", { name: "Tiếng Việt" }).click();
+  await expect(page.getByText("Hiệp 2/3", { exact: true }).first()).toBeVisible();
+  await page.locator('button[data-style="tactical"]').press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-opus-checked", "true");
+  await page.getByRole("button", { name: "Tung chiêu", exact: true }).press("Enter");
+  await expect(page.getByText("Hiệp 3/3", { exact: true }).first()).toBeVisible();
+  expect(media).toEqual([]);
+  await expect(page.locator("input, textarea")).toHaveCount(0);
+  await noOverflow(page);
 });

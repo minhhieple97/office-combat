@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PlayCardUseCase } from '@/application/use-cases/play-card.usecase';
 import { RevealXrayUseCase } from '@/application/use-cases/reveal-xray.usecase';
+import { ResumeMatchUseCase } from '@/application/use-cases/resume-match.usecase';
 import { StartMatchUseCase } from '@/application/use-cases/start-match.usecase';
 import type { IMatchRepository } from '@/domain/ports/match.repository.port';
 import { InMemoryMatchRepository } from '@/infrastructure/repositories/memory/in-memory-match.repository';
@@ -124,5 +125,36 @@ describe('match use cases', () => {
     };
     await expect(new RevealXrayUseCase(scenarios, alreadyAdvanced).execute(move)).rejects.toMatchObject({ status: 409 });
     await expect(matches.get(match.id, ownerKey)).resolves.toMatchObject({ xrayUsedCount: 0 });
+  });
+
+  it('resumes the same stats, localized journal and earned result for the owner', async () => {
+    const { start, play, xray, matches, scenario } = setup();
+    const english = makeScenario({ locale: 'en', title: 'Late ping', loot: { ...scenario.loot, title: 'Confirm priorities' },
+      cards: scenario.cards.map((card) => ({ ...card, shortTitle: 'Set priorities' })) });
+    const resume = new ResumeMatchUseCase(new InMemoryScenarioRepository([scenario, english]), matches, () => null);
+    const { matchId: id } = await start.execute({ ownerKey, scenarioId: scenario.id, locale: 'vi' });
+    const move = { id, ownerKey } as const;
+    await xray.execute({ ...move, turnIndex: 0 });
+    await play.execute({ ...move, turnIndex: 0, cardId: 'card-0-tactical' });
+    await expect(new ResumeMatchUseCase(new InMemoryScenarioRepository(), matches, () => null)
+      .execute(id, scenario.id, ownerKey, 'en')).resolves.toBeNull();
+    await expect(resume.execute(id, scenario.id, otherOwner, 'en')).resolves.toBeNull();
+    await expect(resume.execute(id, 'another-dossier', ownerKey, 'en')).resolves.toBeNull();
+    await expect(resume.execute(id, scenario.id, ownerKey, 'en')).resolves.toMatchObject({
+      status: 'active',
+      match: { matchId: id, scenario: { title: 'Late ping' }, stats: { goal: 60, rapport: 60, boundary: 60 }, turn: { turnIndex: 1 } },
+      journal: [{ index: 0, title: 'Set priorities', stats: { goal: 10, rapport: 10, boundary: 10 } }],
+    });
+    await expect(matches.get(id, ownerKey)).resolves.toMatchObject({ locale: 'vi', currentTurnIndex: 1, xrayUsedCount: 1 });
+    await play.execute({ ...move, turnIndex: 1, cardId: 'card-1-tactical' });
+    await play.execute({ ...move, turnIndex: 2, cardId: 'card-2-tactical' });
+    await expect(resume.execute(id, scenario.id, ownerKey, 'en')).resolves.toMatchObject({
+      status: 'completed', result: { matchId: id, endingStampCode: 'MASTER_NEGOTIATOR', loot: { title: 'Confirm priorities' } },
+    });
+    const edited = { ...english, cards: english.cards.filter((card) => card.id !== 'card-0-tactical') };
+    const fromEditedScenario = new ResumeMatchUseCase(new InMemoryScenarioRepository([edited]), matches, () => null);
+    await expect(fromEditedScenario.execute(id, scenario.id, ownerKey, 'en')).resolves.toMatchObject({
+      status: 'completed', journal: [{ index: 1 }, { index: 2 }],
+    });
   });
 });

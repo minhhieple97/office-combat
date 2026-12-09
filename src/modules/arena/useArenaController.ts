@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CompletedMatchResult, PlayCardResult, StartMatchResult, TurnView } from "@/application/dtos/match.dto";
+import type { CompletedMatchResult, MatchJournalEntry, PlayCardResult, ResumedMatch, StartMatchResult, TurnView } from "@/application/dtos/match.dto";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import type { Locale } from "@/domain/value-objects/locale.vo";
 import type { SurvivalStats } from "@/domain/value-objects/survival-stats.vo";
@@ -10,7 +10,6 @@ import { soundManager } from "./audio/sound-manager";
 
 type Card = TurnView["cards"][number];
 type Stats = SurvivalStats;
-type JournalEntry = { index: number; title: string; stats: Stats };
 type Match = { status: "active"; match: StartMatchResult; thought: string | null } |
   { status: "completed"; result: CompletedMatchResult } |
   { status: "ready" };
@@ -18,17 +17,16 @@ type Match = { status: "active"; match: StartMatchResult; thought: string | null
 export interface ArenaEffects {
   cast: (target: DOMRectReadOnly, style: Card["style"]) => void;
   xray: () => void;
-  stamp: () => void;
 }
 
 function errorCode(error: unknown) {
   return error instanceof ApiError ? error.code : "INTERNAL_ERROR";
 }
 
-export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx: ArenaEffects) {
-  const [state, setState] = useState<Match>({ status: "ready" });
+export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx: ArenaEffects, resumed: ResumedMatch | null) {
+  const [state, setState] = useState<Match>(resumed?.status === "active" ? { ...resumed, thought: null } : resumed ?? { status: "ready" });
   const [selected, setSelected] = useState<Card | null>(null);
-  const [journal, setJournal] = useState<JournalEntry[]>([]);
+  const [journal, setJournal] = useState<MatchJournalEntry[]>(resumed?.journal ?? []);
   const [delta, setDelta] = useState<Stats>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -64,6 +62,9 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
         ...jsonPost({ scenarioId: scenario.id, locale, turnstileToken: token }), signal,
       });
       if (signal.aborted) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set("match", match.matchId);
+      window.history.replaceState(null, "", url);
       committed.current = null;
       setJournal([]);
       setSelected(null);
@@ -92,7 +93,7 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
       fx.cast(target, card.style);
       soundManager.playSfx("cast");
       const result = await api<PlayCardResult>(`matches/${matchId}/turn`, {
-        ...jsonPost({ cardId: card.id, turnIndex: turn.turnIndex }), signal,
+        ...jsonPost({ cardId: card.id, turnIndex: turn.turnIndex, locale }), signal,
       });
       if (signal.aborted) return;
 
@@ -123,7 +124,7 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
     doAction(async (signal) => {
       const { matchId, turn } = state.match;
       const data = await api<{ xrayThought: string }>(`matches/${matchId}/xray`, {
-        ...jsonPost({ turnIndex: turn.turnIndex }), signal,
+        ...jsonPost({ turnIndex: turn.turnIndex, locale }), signal,
       });
       if (signal.aborted) return;
       setState({ ...state, thought: data.xrayThought });
@@ -132,11 +133,5 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
     });
   }
 
-  function reset() {
-    soundManager.stopVoice();
-    setError(undefined);
-    setState({ status: "ready" });
-  }
-
-  return { state, selected, journal, delta, busy, error, start, preview, cast, toggleXray, reset };
+  return { state, selected, journal, delta, busy, error, start, preview, cast, toggleXray };
 }

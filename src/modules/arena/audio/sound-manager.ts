@@ -43,6 +43,12 @@ type VoiceUrl = string | null | undefined;
 
 const silentWav = "data:audio/wav;base64,UklGRiUAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQEAAACA";
 
+function canPlayVoice(voice: HTMLAudioElement, url: string) {
+  const media = new URL(url, window.location.href);
+  const key = media.pathname === "/media/voice" ? media.searchParams.get("key") : media.pathname;
+  return !key || !/\.(?:opus|ogg)$/i.test(key) || Boolean(voice.canPlayType('audio/ogg; codecs="opus"'));
+}
+
 function waitForVoice(voice: HTMLAudioElement, url: string, signal: AbortSignal) {
   return new Promise<"done" | "blocked">((resolve) => {
     const onEnd = () => { if (voice.ended) finish("done"); };
@@ -85,8 +91,12 @@ class SoundManager {
     if (typeof window === "undefined") return;
     const Context = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (Context) {
-      this.context ??= new Context();
-      if (this.context.state !== "running") void this.context.resume().catch(() => {});
+      try {
+        if (!this.context || this.context.state === "closed") this.context = new Context();
+        if (this.context.state !== "running") void this.context.resume().catch(() => {});
+      } catch {
+        // Some embedded browsers disable Web Audio even after a gesture.
+      }
     }
     if (!this.voice) {
       const voice = new Audio();
@@ -102,7 +112,7 @@ class SoundManager {
   }
 
   playSfx(cue: string | null) {
-    if (this.mode === "muted" || !this.context || !cue || !Object.hasOwn(sounds, cue)) return;
+    if (this.mode === "muted" || this.context?.state !== "running" || !cue || !Object.hasOwn(sounds, cue)) return;
     for (const note of sounds[cue as SoundCue]) this.playNote(this.context, note);
   }
 
@@ -140,7 +150,7 @@ class SoundManager {
     this.sequence = sequence;
     for (const [index, url] of urls.entries()) {
       if (sequence.signal.aborted) return;
-      if (!url) continue;
+      if (!url || !canPlayVoice(voice, url)) continue;
       const result = await waitForVoice(voice, url, sequence.signal);
       if (result === "blocked" && !sequence.signal.aborted) {
         this.pendingVoice = urls.slice(index);

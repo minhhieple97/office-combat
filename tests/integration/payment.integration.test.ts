@@ -7,7 +7,7 @@ import { POST as paymentWebhook } from "@/app/api/v1/webhooks/payment/route";
 import { data, expectError, openGuestMatch, origin, post } from "./api-requests";
 
 const encoder = new TextEncoder();
-const event = { id: 92704, code: "SEVN63DC8E5C", transferType: "in", transferAmount: 49000 };
+const event = { id: 92704, accountNumber: "0000000000", code: "SEVN63DC8E5C", transferType: "in", transferAmount: 49000 };
 
 async function webhookRequest(payload: object, options?: { secret?: string; ageSeconds?: number }) {
   const timestamp = String(Math.floor(Date.now() / 1000) - (options?.ageSeconds ?? 0));
@@ -42,17 +42,16 @@ test("SePay settlement grants access exactly once and only to the owner of the m
   });
   await expectError(await paymentWebhook(changedBody), 401, "INVALID_SIGNATURE");
   const wrongAmount = await paymentWebhook(await webhookRequest({ ...event, transferAmount: 1 }));
-  expect(await wrongAmount.json()).toEqual({ ok: true, success: true, data: "ignored" });
+  expect(await wrongAmount.json()).toEqual({ success: true });
+  const otherAccount = await paymentWebhook(await webhookRequest({ ...event, accountNumber: "0000000001" }));
+  expect(await otherAccount.json()).toEqual({ success: true });
   await expectError(await startPremium(), 403, "PREMIUM_REQUIRED");
 
   const deliveries = await Promise.all([webhookRequest(event), webhookRequest(event)]);
   const applied = await Promise.all(deliveries.map(paymentWebhook));
   expect(applied.map(({ status }) => status)).toEqual([200, 200]);
   const bodies = await Promise.all(applied.map((response) => response.json()));
-  expect(bodies).toEqual(expect.arrayContaining([
-    { ok: true, success: true, data: "paid" },
-    { ok: true, success: true, data: "duplicate" },
-  ]));
+  expect(bodies).toEqual([{ success: true }, { success: true }]);
   expect((await startPremium()).status).toBe(201);
 
   const other = await openGuestMatch();
@@ -62,7 +61,7 @@ test("SePay settlement grants access exactly once and only to the owner of the m
     "PREMIUM_REQUIRED",
   );
   const conflict = await paymentWebhook(await webhookRequest({ ...event, code: "SECOND-ORDER" }));
-  expect(await conflict.json()).toEqual({ ok: true, success: true, data: "ignored" });
+  expect(await conflict.json()).toEqual({ success: true });
   const rows = await env.DB.prepare("SELECT code, provider_event_id FROM payment_orders ORDER BY code").all();
   expect(rows.results).toEqual([
     { code: "SECOND-ORDER", provider_event_id: null },
@@ -76,6 +75,8 @@ test("checkout creates one guest-owned order, quotes the real reference and conf
   const status = (owner?: string) => paymentStatus(new Request(`${origin}/api/v1/payment`, {
     headers: owner ? { cookie: owner } : undefined,
   }));
+  await expectError(await checkout(), 503, "PAYMENT_DISABLED");
+  await env.DB.prepare("UPDATE scenarios SET is_premium = 1 WHERE id = 'salary-freeze'").run();
   const orderSchema = z.object({ status: z.literal("pending"), code: z.string(), amount: z.number(), qrUrl: z.url() });
   const orders = await Promise.all([checkout(), checkout()]);
   const [order, repeated] = await Promise.all(orders.map((response) => data(response, orderSchema)));
@@ -86,7 +87,7 @@ test("checkout creates one guest-owned order, quotes the real reference and conf
   expect(new URL(order.qrUrl).searchParams.get("des")).toBe(order.code);
   expect(await (await status(cookie)).json()).toEqual({ ok: true, data: { paid: false } });
   const applied = await paymentWebhook(await webhookRequest({ ...event, code: order.code }));
-  expect(await applied.json()).toMatchObject({ data: "paid" });
+  expect(await applied.json()).toEqual({ success: true });
   expect(await (await status(cookie)).json()).toEqual({ ok: true, data: { paid: true } });
   expect(await (await status()).json()).toEqual({ ok: true, data: { paid: false } });
   expect(await (await checkout()).json()).toEqual({ ok: true, data: { status: "paid" } });

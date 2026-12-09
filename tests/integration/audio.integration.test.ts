@@ -3,12 +3,31 @@ import { expect, test, vi } from "vitest";
 import { z } from "zod";
 import { GET as readMedia } from "@/app/media/voice/route";
 import { POST as synthesize } from "@/app/api/v1/audio/synthesize/route";
+import { POST as createMatch } from "@/app/api/v1/matches/route";
 import { R2StorageService } from "@/infrastructure/storage/r2-storage.service";
 import { ZeroTTSVoiceProvider } from "@/infrastructure/voice/zerotts-voice.provider";
 import { data, expectError, origin, post } from "./api-requests";
 
 const asset = `voices/vi/late-night-ping/${"a".repeat(205)}.opus`;
 const synthesisInput = { locale: "vi", text: "Chốt phạm vi trước nhé.", role: "player_card", emotion: "tactical" };
+
+test("an English match only advertises voice assets that exist", async () => {
+  const start = () => createMatch(post("/api/v1/matches", { scenarioId: "late-night-ping", locale: "en" }));
+  const missing = await start();
+  expect(missing.status).toBe(201);
+  expect(await missing.json()).toMatchObject({ data: { introAudioUrl: null, turn: {
+    npc: { audioUrl: null }, cards: [{ audioUrl: null }, { audioUrl: null }, { audioUrl: null }],
+  } } });
+  const key = "voices/en/late-night-ping/intro.opus";
+  await env.MEDIA_BUCKET.put(key, "OggS");
+  try {
+    expect(await (await start()).json()).toMatchObject({
+      data: { introAudioUrl: `/media/voice?key=${encodeURIComponent(key)}` },
+    });
+  } finally {
+    await env.MEDIA_BUCKET.delete(key);
+  }
+});
 
 test("writes and reads audio bytes from R2 through the public media route", async () => {
   const ip = "203.0.113.12";
@@ -24,10 +43,21 @@ test("writes and reads audio bytes from R2 through the public media route", asyn
     await synth({ ...synthesisInput, cacheKey: asset }),
     z.object({ audioUrl: z.string(), mimeType: z.literal("audio/ogg"), source: z.literal("r2_cache") }),
   );
-  const audio = await readMedia(new Request(new URL(voice.audioUrl, origin)));
+  const url = new URL(voice.audioUrl, origin);
+  const audio = await readMedia(new Request(url));
   expect(audio.status).toBe(200);
   expect(audio.headers.get("content-type")).toBe("audio/ogg");
+  expect(audio.headers.get("cache-control")).toBe("public, max-age=86400");
+  expect(audio.headers.get("cross-origin-resource-policy")).toBe("same-origin");
+  expect(audio.headers.has("access-control-allow-origin")).toBe(false);
   expect(new Uint8Array(await audio.arrayBuffer())).toEqual(fixture);
+  const range = await readMedia(new Request(url, { headers: { range: "bytes=0-1" } }));
+  expect(range.status).toBe(206);
+  expect(range.headers.get("content-range")).toBe(`bytes 0-1/${fixture.byteLength}`);
+  expect(new Uint8Array(await range.arrayBuffer())).toEqual(fixture.slice(0, 2));
+  const unsatisfiable = await readMedia(new Request(url, { headers: { range: "bytes=6-" } }));
+  expect(unsatisfiable.status).toBe(416);
+  expect(unsatisfiable.headers.get("content-range")).toBe(`bytes */${fixture.byteLength}`);
 
   const muted = await synth({ ...synthesisInput, cacheKey: asset, audioMode: "muted" });
   expect(await muted.json()).toMatchObject({ ok: true, data: { source: "silent_fallback" } });

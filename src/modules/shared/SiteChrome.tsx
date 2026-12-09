@@ -6,7 +6,9 @@ import { AudioStealthToggle } from "./AudioStealthToggle";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { ThemeToggle } from "./ThemeToggle";
 
-export function SiteHeader({ title, actions, arenaNav }: { title?: string; actions?: ReactNode; arenaNav?: boolean }) {
+export function SiteHeader({ title, actions, arenaNav, localeBusy }: {
+  title?: string; actions?: ReactNode; arenaNav?: boolean; localeBusy?: boolean;
+}) {
   const t = useTranslations("Site");
   const l = useTranslations("Lobby");
   return (
@@ -19,14 +21,14 @@ export function SiteHeader({ title, actions, arenaNav }: { title?: string; actio
             <span className="dossier-label hidden sm:block">{t("season")}</span>
           </span>
         </Link>
-        {arenaNav && <nav aria-label={l("profile")} className="hidden gap-6 min-[1000px]:flex">
+        {arenaNav && <nav aria-label={l("profile")} className="flex gap-6">
           <Link href="/" className="dossier-label flex items-center gap-2"><FolderOpen size={20} />{l("dossiers")}</Link>
           <Link href="/collection" className="dossier-label flex items-center gap-2"><Layers size={20} />{l("collection")}</Link>
         </nav>}
         <div className="flex items-center gap-1.5 sm:gap-3">
           {actions}
-          <AudioStealthToggle />
-          <Suspense><LocaleSwitcher /></Suspense>
+          <AudioStealthToggle localeBusy={localeBusy} />
+          <Suspense><LocaleSwitcher busy={localeBusy} /></Suspense>
           <ThemeToggle />
         </div>
       </div>

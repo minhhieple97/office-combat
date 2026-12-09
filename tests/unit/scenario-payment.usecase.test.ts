@@ -42,18 +42,20 @@ describe('scenario list', () => {
 });
 
 describe('payment settlement', () => {
-  const payment = { id: 12, code: 'ORDER1', transferType: 'in', transferAmount: 49_000 } as const;
+  const payment = { id: 12, accountNumber: '0123456789', code: 'ORDER1', transferType: 'in', transferAmount: 49_000 } as const;
 
   it('settles only an incoming transfer tied to an order and returns the repository verdict', async () => {
     const payments = {
       hasAccess: vi.fn(async () => false),
       settle: vi.fn().mockResolvedValueOnce('paid').mockResolvedValueOnce('duplicate'),
     };
-    const useCase = new SettlePaymentUseCase(payments);
+    const useCase = new SettlePaymentUseCase(payments, payment.accountNumber);
     await expect(useCase.execute(payment)).resolves.toBe('paid');
     await expect(useCase.execute(payment)).resolves.toBe('duplicate');
     await expect(useCase.execute({ ...payment, transferType: 'out' })).resolves.toBe('ignored');
     await expect(useCase.execute({ ...payment, code: null })).resolves.toBe('ignored');
+    await expect(useCase.execute({ ...payment, code: '' })).resolves.toBe('ignored');
+    await expect(useCase.execute({ ...payment, accountNumber: '0000000000' })).resolves.toBe('ignored');
     expect(payments.settle).toHaveBeenCalledTimes(2);
     expect(payments.settle).toHaveBeenCalledWith({
       eventId: '12', orderCode: 'ORDER1', amount: 49_000, now: expect.any(Number),

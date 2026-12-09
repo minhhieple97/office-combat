@@ -9,7 +9,7 @@ const buttonVariants = cva(
     variants: {
       size: { default: "px-4 py-2", icon: "size-11 shrink-0 p-0" },
       variant: {
-        default: "bg-primary text-primary-foreground shadow-brutal",
+        default: "bg-primary text-primary-foreground",
         outline: "bg-card text-card-foreground",
       },
     },

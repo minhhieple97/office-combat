@@ -19,40 +19,29 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm db:migrate:local && pnpm db:seed:local
-      - name: Build and smoke test in Workerd
-        env:
-          PLAYWRIGHT_BASE_URL: http://localhost:8789
-          E2E_SEPAY_CONFIGURED: "1"
-          E2E_SEPAY_WEBHOOK_SECRET: local-ci-payment-fixture
-          WRANGLER_SEND_METRICS: "false"
-        run: |
-          cat > .dev.vars <<'VARS'
-          NEXTJS_ENV=development
-          TURNSTILE_ALLOW_LOCAL=true
-          SEPAY_WEBHOOK_SECRET=local-ci-payment-fixture
-          SEPAY_BANK=MB
-          SEPAY_ACCOUNT=0000000000
-          VARS
-          pnpm preview --port 8789 > /tmp/worker-preview.log 2>&1 &
-          preview_pid=$!
-          trap 'kill "$preview_pid" 2>/dev/null || true; cat /tmp/worker-preview.log' EXIT
-          for _ in $(seq 1 90); do
-            if curl --silent --fail "$PLAYWRIGHT_BASE_URL/api/v1/health" >/dev/null; then break; fi
-            kill -0 "$preview_pid" || exit 1
-            sleep 2
-          done
-          curl --silent --fail "$PLAYWRIGHT_BASE_URL/api/v1/health"
-          pnpm test:e2e
-          pnpm exec wrangler deploy --dry-run --outdir /tmp/worker-bundle
+      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Verify the OpenNext Worker
+        run: .agents/skills/verify/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workerd-verification
+          include-hidden-files: true
+          path: |
+            .audit/verify.*/pipeline.log
+            .audit/verify.*/workerd.log
+            .audit/verify.*/browser.json
+            .audit/verify.*/browser/
+            .audit/verify.*/bundle.log
+            .audit/verify.*/startup.log
 
   deploy:
     if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
@@ -61,6 +50,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

@@ -1,13 +1,12 @@
 import type { z } from 'zod';
 import type { ActiveMatch, MatchOwnerKey } from '../../domain/entities/match.entity';
-import { scenarioSummary } from '../../domain/entities/scenario.entity';
 import { DomainError, ScenarioNotFoundError } from '../../domain/errors/domain-errors';
 import type { IMatchRepository } from '../../domain/ports/match.repository.port';
 import type { IPaymentRepository } from '../../domain/ports/payment.repository.port';
 import type { IScenarioRepository } from '../../domain/ports/scenario.repository.port';
 import type { ITurnstileVerifier } from '../../domain/ports/turnstile.verifier.port';
 import { clampStats } from '../../domain/value-objects/survival-stats.vo';
-import { turnView, type AudioUrl, type StartMatchResult, type startMatchSchema } from '../dtos/match.dto';
+import { activeMatchView, type AudioUrl, type StartMatchResult, type startMatchSchema } from '../dtos/match.dto';
 
 type StartMatchInput = z.infer<typeof startMatchSchema> & { ownerKey: MatchOwnerKey; ip?: string };
 
@@ -44,14 +43,7 @@ export class StartMatchUseCase {
       createdAt: Date.now(),
       completedAt: null,
     };
-    const result = {
-      matchId: match.id,
-      scenario: scenarioSummary(scenario),
-      introNarration: scenario.introNarration,
-      introAudioUrl: scenario.introAudioKey === null ? null : this.audioUrl(scenario.introAudioKey),
-      stats: match.stats,
-      turn: turnView(scenario, match, this.audioUrl),
-    };
+    const result = await activeMatchView(scenario, match, this.audioUrl);
     await this.matches.create(match);
     return result;
   }

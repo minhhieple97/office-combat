@@ -4,6 +4,7 @@ import { OpenCheckoutUseCase } from "@/application/use-cases/open-checkout.useca
 import type { ICheckoutRepository } from "@/domain/ports/payment.repository.port";
 import { InMemoryScenarioRepository } from "@/infrastructure/repositories/memory/in-memory-scenario.repository";
 import { seedScenarios } from "../../scripts/seed-d1";
+import { makeScenario } from "./scenario.fixture";
 
 const ownerKey = "guest:fixture";
 const payment = (paidAt: number | null, alreadyPaid = false) => ({
@@ -14,15 +15,18 @@ const payment = (paidAt: number | null, alreadyPaid = false) => ({
 
 test("checkout only provides a QR when payment is configured and assigns a stable order to one owner", async () => {
   const repo = payment(null);
+  const scenarios = new InMemoryScenarioRepository([makeScenario({ isPremium: true })]);
   const settings = { bank: "MB", account: "0000000000" };
-  const flow = new OpenCheckoutUseCase(repo, settings);
+  const flow = new OpenCheckoutUseCase(repo, scenarios, settings);
   const first = await flow.execute(ownerKey);
   expect(await flow.execute(ownerKey)).toEqual(first);
   expect(await flow.execute("guest:another")).not.toEqual(first);
   expect(repo.openOrder).toHaveBeenCalledWith({ code: expect.stringMatching(/^CSTC[A-F0-9]{20}$/), ownerKey, amount: 49_000 });
-  await expect(new OpenCheckoutUseCase(repo).execute(ownerKey)).rejects.toMatchObject({ code: "PAYMENT_DISABLED" });
-  await expect(new OpenCheckoutUseCase(payment(1), settings).execute(ownerKey)).resolves.toEqual({ status: "paid" });
-  await expect(new OpenCheckoutUseCase(payment(null, true)).execute(ownerKey)).resolves.toEqual({ status: "paid" });
+  await expect(new OpenCheckoutUseCase(repo, scenarios).execute(ownerKey)).rejects.toMatchObject({ code: "PAYMENT_DISABLED" });
+  const noInventory = new InMemoryScenarioRepository([makeScenario()]);
+  await expect(new OpenCheckoutUseCase(repo, noInventory, settings).execute(ownerKey)).rejects.toMatchObject({ code: "PAYMENT_DISABLED" });
+  await expect(new OpenCheckoutUseCase(payment(1), scenarios, settings).execute(ownerKey)).resolves.toEqual({ status: "paid" });
+  await expect(new OpenCheckoutUseCase(payment(null, true), noInventory).execute(ownerKey)).resolves.toEqual({ status: "paid" });
 });
 
 test("collection reads only the owner, keeps earned stamp codes and uses locale-specific content", async () => {

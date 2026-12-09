@@ -5,6 +5,7 @@ import { OpenCheckoutUseCase } from '@/application/use-cases/open-checkout.useca
 import { ListScenariosUseCase } from '@/application/use-cases/list-scenarios.usecase';
 import { PlayCardUseCase } from '@/application/use-cases/play-card.usecase';
 import { RevealXrayUseCase } from '@/application/use-cases/reveal-xray.usecase';
+import { ResumeMatchUseCase } from '@/application/use-cases/resume-match.usecase';
 import { SettlePaymentUseCase } from '@/application/use-cases/settle-payment.usecase';
 import { StartMatchUseCase } from '@/application/use-cases/start-match.usecase';
 import { SynthesizeLineUseCase } from '@/application/use-cases/synthesize-line.usecase';
@@ -22,6 +23,7 @@ import { R2StorageService } from '@/infrastructure/storage/r2-storage.service';
 import { FallbackTTSProvider } from '@/infrastructure/voice/fallback-tts.provider';
 import { StaticR2VoiceProvider } from '@/infrastructure/voice/static-r2-voice.provider';
 import { ZeroTTSVoiceProvider } from '@/infrastructure/voice/zerotts-voice.provider';
+import type { AudioUrl } from './dtos/match.dto';
 
 function requiredSetting(value: string | undefined, name: string): string {
   if (!value) throw new Error(`Missing ${name} for the selected provider.`);
@@ -48,22 +50,24 @@ export function createContainer(env: CloudflareEnv) {
   const llm = config.LLM_PROVIDER === 'gemini'
     ? new GeminiLLMProvider(requiredSetting(config.GEMINI_API_KEY, 'GEMINI_API_KEY'))
     : new NoopMockLLMProvider();
-  const audioUrl = (key: string) => storage.url(key);
+  const audioUrl: AudioUrl = async (key, locale) =>
+    locale === 'en' && !await storage.exists(key).catch(() => false) ? null : storage.url(key);
 
   const checkout = config.SEPAY_WEBHOOK_SECRET && config.SEPAY_BANK && config.SEPAY_ACCOUNT
     ? { bank: config.SEPAY_BANK, account: config.SEPAY_ACCOUNT } : undefined;
 
   return {
     getCollection: new GetCollectionUseCase(matches, scenarios, payments),
-    openCheckout: new OpenCheckoutUseCase(payments, checkout),
+    openCheckout: new OpenCheckoutUseCase(payments, scenarios, checkout),
     paymentStatus: (ownerKey: Parameters<typeof payments.hasAccess>[0]) => payments.hasAccess(ownerKey),
     turnstileSiteKey: config.TURNSTILE_SITE_KEY,
     listScenarios: new ListScenariosUseCase(scenarios, cache),
     startMatch: new StartMatchUseCase(scenarios, matches, turnstile, payments, audioUrl),
     playCard: new PlayCardUseCase(scenarios, matches, audioUrl),
     revealXray: new RevealXrayUseCase(scenarios, matches),
+    resumeMatch: new ResumeMatchUseCase(scenarios, matches, audioUrl),
     synthesizeLine: new SynthesizeLineUseCase(voiceRouter, rateLimiter),
-    settlePayment: new SettlePaymentUseCase(payments),
+    settlePayment: config.SEPAY_ACCOUNT ? new SettlePaymentUseCase(payments, config.SEPAY_ACCOUNT) : undefined,
     storage,
     llm,
     paymentSecret: config.SEPAY_WEBHOOK_SECRET,

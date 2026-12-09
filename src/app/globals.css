@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("..");
 
 @theme inline {
   --color-background: var(--background);
@@ -123,7 +123,6 @@ body {
 .arena-card[data-style="tactical"] { --card-accent: var(--accent-tactical); --card-ink: var(--on-tactical); }
 .arena-card:first-child { --card-fan-angle: -3.5deg; }
 .arena-card:last-child { --card-fan-angle: 3.5deg; }
-.arena-stage { min-width: 0; }
 .arena-preview { background: var(--xray-surface); color: var(--paper); }
 .arena-shake { animation: arena-shake 150ms ease-out both; }
 @keyframes arena-shake {

@@ -12,7 +12,7 @@ const restrictedSyntax = [
 ];
 
 const config = [
-  { ignores: [".next/**", ".open-next/**", ".wrangler/**", "coverage/**", "playwright-report/**", "next-env.d.ts", "src/types/cloudflare-env.d.ts"] },
+  { ignores: [".audit/**", ".next/**", ".open-next/**", ".wrangler/**", "coverage/**", "playwright-report/**", "next-env.d.ts", "src/types/cloudflare-env.d.ts"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     files: ["**/*.{ts,tsx}"],

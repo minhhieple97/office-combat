@@ -12,7 +12,7 @@ import { ThemeToggle } from "./ThemeToggle";
 
 const icons = { full: Volume2, sfx_only: Music2, muted: VolumeX };
 
-export function AudioStealthToggle() {
+export function AudioStealthToggle({ localeBusy }: { localeBusy?: boolean }) {
   const t = useTranslations("Controls");
   const mode = useSyncExternalStore(subscribeAudioMode, readAudioMode, () => defaultMode);
   const CurrentIcon = icons[mode];
@@ -35,7 +35,7 @@ export function AudioStealthToggle() {
             </Button>;
           })}
         </div>
-        <div className="mt-2 flex gap-3"><LocaleSwitcher /><ThemeToggle /></div>
+        <div className="mt-2 flex gap-3"><LocaleSwitcher busy={localeBusy} /><ThemeToggle /></div>
       </SheetContent>
     </Dialog>
   );

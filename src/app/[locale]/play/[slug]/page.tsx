@@ -1,17 +1,27 @@
 import { getLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { getContainer } from "@/application/container";
+import { matchIdSchema } from "@/application/dtos/match.dto";
 import { listScenariosSchema } from "@/application/dtos/scenario.dto";
 import { ArenaClientView } from "@/modules/arena/ArenaClientView";
+import { currentGuest } from "@/modules/shared/server-viewer";
 
 export const dynamic = "force-dynamic";
 
-export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
-  const [{ slug }, locale, { listScenarios, turnstileSiteKey }] = await Promise.all([params, getLocale(), getContainer()]);
+export default async function Page({ params, searchParams }: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ match?: string | string[] }>;
+}) {
+  const [{ slug }, locale, { listScenarios, resumeMatch, turnstileSiteKey }, query] =
+    await Promise.all([params, getLocale(), getContainer(), searchParams]);
   const input = listScenariosSchema.parse({ locale });
   const scenarios = await listScenarios.execute(input);
   const index = scenarios.findIndex((item) => item.slug === slug);
   const scenario = scenarios[index];
   if (!scenario) notFound();
-  return <ArenaClientView scenario={scenario} locale={input.locale} siteKey={turnstileSiteKey} nextSlug={scenarios[index + 1]?.slug} />;
+  const matchId = matchIdSchema.safeParse(query.match);
+  const owner = matchId.success ? await currentGuest() : undefined;
+  const resumed = matchId.success && owner ? await resumeMatch.execute(matchId.data, scenario.id, owner, input.locale) : null;
+  return <ArenaClientView key={`${input.locale}:${slug}`} scenario={scenario} locale={input.locale}
+    siteKey={turnstileSiteKey} nextSlug={scenarios[index + 1]?.slug} resumed={resumed} unavailable={!!query.match && !resumed} />;
 }

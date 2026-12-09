@@ -1,6 +1,7 @@
 import type { MatchOwnerKey } from '@/domain/entities/match.entity';
 import { DomainError } from '@/domain/errors/domain-errors';
 import type { ICheckoutRepository } from '@/domain/ports/payment.repository.port';
+import type { IScenarioRepository } from '@/domain/ports/scenario.repository.port';
 
 export const seasonPrice = 49_000;
 
@@ -17,11 +18,17 @@ export type CheckoutView = { status: 'paid' } | {
 };
 
 export class OpenCheckoutUseCase {
-  constructor(private readonly payments: ICheckoutRepository, private readonly settings?: CheckoutSettings) {}
+  constructor(
+    private readonly payments: ICheckoutRepository,
+    private readonly scenarios: Pick<IScenarioRepository, 'list'>,
+    private readonly settings?: CheckoutSettings,
+  ) {}
 
   async execute(ownerKey: MatchOwnerKey): Promise<CheckoutView> {
     if (await this.payments.hasAccess(ownerKey)) return { status: 'paid' };
-    if (!this.settings) throw new DomainError('PAYMENT_DISABLED', 'Checkout is unavailable.', 503);
+    if (!this.settings || !(await this.scenarios.list('vi', 'all')).some(({ isPremium }) => isPremium)) {
+      throw new DomainError('PAYMENT_DISABLED', 'Checkout is unavailable.', 503);
+    }
 
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`season-one:${ownerKey}`));
     const suffix = Array.from(new Uint8Array(bytes, 0, 10), (value) => value.toString(16).padStart(2, '0')).join('');
