@@ -1,0 +1,21 @@
+export interface SurvivalStats {
+  readonly goal: number;
+  readonly rapport: number;
+  readonly boundary: number;
+}
+
+function clamp(score: number): number {
+  return Math.max(0, Math.min(100, score));
+}
+
+export function clampStats({ goal, rapport, boundary }: SurvivalStats): SurvivalStats {
+  return { goal: clamp(goal), rapport: clamp(rapport), boundary: clamp(boundary) };
+}
+
+export function applyDelta(stats: SurvivalStats, delta: SurvivalStats): SurvivalStats {
+  return clampStats({
+    goal: stats.goal + delta.goal,
+    rapport: stats.rapport + delta.rapport,
+    boundary: stats.boundary + delta.boundary,
+  });
+}

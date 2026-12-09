@@ -1,0 +1,128 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { PlayCardUseCase } from '@/application/use-cases/play-card.usecase';
+import { RevealXrayUseCase } from '@/application/use-cases/reveal-xray.usecase';
+import { StartMatchUseCase } from '@/application/use-cases/start-match.usecase';
+import type { IMatchRepository } from '@/domain/ports/match.repository.port';
+import { InMemoryMatchRepository } from '@/infrastructure/repositories/memory/in-memory-match.repository';
+import { InMemoryScenarioRepository } from '@/infrastructure/repositories/memory/in-memory-scenario.repository';
+import { makeMatch, makeScenario, otherOwner, ownerKey } from './scenario.fixture';
+
+function setup({ premium = false, accessible = false, verified = true } = {}) {
+  const scenario = makeScenario({
+    isPremium: premium,
+    introAudioKey: premium ? null : 'voices/vi/late-night-ping/intro.opus',
+  });
+  const matches = new InMemoryMatchRepository();
+  const scenarios = new InMemoryScenarioRepository([scenario]);
+  const audioUrl = (key: string) => `/media/${key}`;
+  const payments = { hasAccess: vi.fn(async () => accessible), settle: vi.fn(async () => 'ignored' as const) };
+  const turnstile = { verify: vi.fn(async () => verified) };
+  return {
+    scenario, scenarios, matches, payments, turnstile,
+    start: new StartMatchUseCase(scenarios, matches, turnstile, payments, audioUrl),
+    play: new PlayCardUseCase(scenarios, matches, audioUrl),
+    xray: new RevealXrayUseCase(scenarios, matches),
+  };
+}
+
+describe('match use cases', () => {
+  it('runs three public turns, reveals the selected reaction, and awards the localized loot', async () => {
+    const { start, play, xray, matches, scenario, turnstile } = setup();
+    const result = await start.execute({
+      ownerKey, scenarioId: scenario.id, locale: 'vi', turnstileToken: 'token', ip: '203.0.113.5',
+    });
+    expect(turnstile.verify).toHaveBeenCalledWith('token', '203.0.113.5');
+    expect(result.scenario.title).toBe(scenario.title);
+    expect(result.introAudioUrl).toBe('/media/voices/vi/late-night-ping/intro.opus');
+    expect(result.turn.npc.audioUrl).toBe('/media/voices/vi/late-night-ping/first.opus');
+    expect(result.turn.cards).toHaveLength(3);
+    expect(result.turn.cards.find((card) => card.style === 'tactical')?.audioUrl)
+      .toBe('/media/voices/vi/late-night-ping/card.opus');
+    expect(result.turn.cards.find((card) => card.style === 'hard')?.audioUrl).toBeNull();
+    expect(result.scenario).not.toHaveProperty('loot');
+    expect(result.turn.npc).not.toHaveProperty('xrayThought');
+    expect(result.turn.cards.at(0)).not.toHaveProperty('delta');
+    expect(result).not.toHaveProperty('ownerKey');
+    const move = { id: result.matchId, ownerKey } as const;
+
+    await expect(xray.execute(move)).resolves.toEqual({ xrayThought: 'Suy nghĩ 0-initial' });
+    await expect(play.execute({ ...move, turnIndex: 0, cardId: 'card-0-tactical' })).resolves.toMatchObject({
+      stats: { goal: 60, rapport: 60, boundary: 60 },
+      status: 'in_progress',
+      turn: { turnIndex: 1, npc: { triggerStyle: 'tactical', audioUrl: null } },
+    });
+    await expect(xray.execute({ ...move, turnIndex: 1 })).resolves.toEqual({ xrayThought: 'Suy nghĩ 1-tactical' });
+    await expect(play.execute({ ...move, turnIndex: 1, cardId: 'card-1-tactical' })).resolves.toMatchObject({
+      status: 'in_progress', turn: { turnIndex: 2 },
+    });
+    await expect(play.execute({ ...move, turnIndex: 2, cardId: 'card-2-tactical' })).resolves.toMatchObject({
+      status: 'completed', endingStampCode: 'MASTER_NEGOTIATOR', loot: scenario.loot,
+    });
+    await expect(matches.get(move.id, ownerKey)).resolves.toMatchObject({
+      currentTurnIndex: 3, status: 'completed', xrayUsedCount: 2,
+      history: ['card-0-tactical', 'card-1-tactical', 'card-2-tactical'],
+    });
+    expect(matches.getLoot(ownerKey, scenario.id)?.bestStampCode).toBe('MASTER_NEGOTIATOR');
+    await expect(xray.execute(move)).rejects.toMatchObject({ code: 'INVALID_TURN' });
+    await expect(play.execute({ ...move, turnIndex: 2, cardId: 'card-2-tactical' })).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('rejects future cards, repeated turns and unrelated owners without mutating the match', async () => {
+    const { start, play, xray, matches, scenario } = setup();
+    const { matchId: id } = await start.execute({ ownerKey, scenarioId: scenario.id, locale: 'vi' });
+    await expect(play.execute({ id, ownerKey, turnIndex: 0, cardId: 'card-1-tactical' })).rejects.toMatchObject({ status: 409 });
+    await expect(play.execute({ id, ownerKey: otherOwner, turnIndex: 0, cardId: 'card-0-tactical' })).rejects.toMatchObject({ status: 404 });
+    await expect(xray.execute({ id, ownerKey: otherOwner })).rejects.toMatchObject({ status: 404 });
+    await expect(xray.execute({ id, ownerKey, turnIndex: 1 })).rejects.toMatchObject({ status: 409 });
+    await play.execute({ id, ownerKey, turnIndex: 0, cardId: 'card-0-tactical' });
+    await expect(play.execute({ id, ownerKey, turnIndex: 0, cardId: 'card-0-tactical' })).rejects.toMatchObject({ status: 409 });
+    await expect(matches.get(id, ownerKey)).resolves.toMatchObject({
+      currentTurnIndex: 1, xrayUsedCount: 0, history: ['card-0-tactical'],
+    });
+  });
+
+  it('rejects competing turns and unlocks loot even on an early knockout', async () => {
+    const { start, play, matches, scenario } = setup();
+    const { matchId: id } = await start.execute({ ownerKey, scenarioId: scenario.id, locale: 'vi' });
+    const hardMove = { id, ownerKey, turnIndex: 0, cardId: 'card-0-hard' } as const;
+    const [winner, loser] = await Promise.allSettled([play.execute(hardMove), play.execute(hardMove)]);
+    expect(winner).toMatchObject({ status: 'fulfilled', value: {
+      status: 'completed', endingStampCode: 'BRIDGE_BURNER', stats: { rapport: 0 },
+    } });
+    expect(loser).toMatchObject({ status: 'rejected', reason: { status: 409 } });
+    expect(matches.getLoot(ownerKey, scenario.id)?.bestStampCode).toBe('BRIDGE_BURNER');
+  });
+
+  it('honors Turnstile and resolved premium entitlement before creating the match', async () => {
+    const input = { ownerKey, scenarioId: 'late-night-ping', locale: 'vi' } as const;
+    await expect(setup({ verified: false }).start.execute(input)).rejects.toMatchObject({ code: 'TURNSTILE_FAILED' });
+    await expect(setup().start.execute({ ...input, scenarioId: 'missing' })).rejects.toMatchObject({ code: 'SCENARIO_NOT_FOUND' });
+    await expect(setup({ premium: true }).start.execute(input)).rejects.toMatchObject({ code: 'PREMIUM_REQUIRED' });
+    const { start, payments } = setup({ premium: true, accessible: true });
+    await expect(start.execute(input)).resolves.toMatchObject({ introAudioUrl: null, scenario: { isPremium: true } });
+    expect(payments.hasAccess).toHaveBeenCalledWith(ownerKey);
+  });
+
+  it('reports missing scenario data and an X-ray read that loses its turn', async () => {
+    const empty = new InMemoryScenarioRepository();
+    const { matches, scenarios } = setup();
+    const match = makeMatch();
+    await matches.create(match);
+    const move = { id: match.id, ownerKey } as const;
+
+    const xrayWithoutScenario = new RevealXrayUseCase(empty, matches);
+    const playWithoutScenario = new PlayCardUseCase(empty, matches, (key) => key);
+    await expect(xrayWithoutScenario.execute(move)).rejects.toMatchObject({ code: 'SCENARIO_NOT_FOUND' });
+    await expect(playWithoutScenario.execute({ ...move, turnIndex: 0, cardId: 'card-0-tactical' }))
+      .rejects.toMatchObject({ code: 'SCENARIO_NOT_FOUND' });
+    const alreadyAdvanced: IMatchRepository = {
+      create: matches.create.bind(matches),
+      get: matches.get.bind(matches),
+      commitTurn: matches.commitTurn.bind(matches),
+      markXray: async () => false,
+    };
+    await expect(new RevealXrayUseCase(scenarios, alreadyAdvanced).execute(move)).rejects.toMatchObject({ status: 409 });
+    await expect(matches.get(match.id, ownerKey)).resolves.toMatchObject({ xrayUsedCount: 0 });
+  });
+});

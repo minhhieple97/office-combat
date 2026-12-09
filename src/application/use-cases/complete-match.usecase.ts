@@ -1,0 +1,15 @@
+import type { CompletedMatch } from '../../domain/entities/match.entity';
+import type { LootCard } from '../../domain/entities/scenario.entity';
+import type { CompletedMatchResult } from '../dtos/match.dto';
+
+export class CompleteMatchUseCase {
+  execute(match: CompletedMatch, loot: LootCard): CompletedMatchResult {
+    return {
+      matchId: match.id,
+      stats: match.stats,
+      status: match.status,
+      endingStampCode: match.endingStampCode,
+      loot,
+    };
+  }
+}

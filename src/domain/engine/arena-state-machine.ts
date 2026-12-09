@@ -1,0 +1,68 @@
+import type { ActiveMatch, EndingStamp, MatchSession } from '../entities/match.entity';
+import type { Card, Scenario, ScenarioTurn, TriggerStyle } from '../entities/scenario.entity';
+import { DomainError, InvalidTurnError } from '../errors/domain-errors';
+import { applyDelta, type SurvivalStats } from '../value-objects/survival-stats.vo';
+import { CardShuffler } from './card-shuffler';
+
+export class ArenaStateMachine {
+  static cardForTurn(scenario: Scenario, match: ActiveMatch, cardId: string): Card {
+    const card = scenario.cards.find(
+      (candidate) => candidate.turnIndex === match.currentTurnIndex && candidate.id === cardId,
+    );
+    if (!card) throw new InvalidTurnError();
+    return card;
+  }
+
+  static reaction(scenario: Scenario, match: ActiveMatch): ScenarioTurn {
+    let triggerStyle: TriggerStyle = 'initial';
+    if (match.currentTurnIndex > 0) {
+      const previousCardId = match.history[match.currentTurnIndex - 1];
+      const previousCard = scenario.cards.find((card) => card.id === previousCardId);
+      if (!previousCard) throw invalidScenario();
+      triggerStyle = previousCard.style;
+    }
+
+    const turn = scenario.turns.find(
+      (reaction) => reaction.turnIndex === match.currentTurnIndex && reaction.triggerStyle === triggerStyle,
+    );
+    if (!turn) throw invalidScenario();
+    return turn;
+  }
+
+  static hand(scenario: Scenario, match: ActiveMatch): Card[] {
+    const cards = scenario.cards
+      .filter((card) => card.turnIndex === match.currentTurnIndex)
+      .sort((left, right) => left.id.localeCompare(right.id, 'en'));
+    if (cards.length !== 3) throw invalidScenario();
+    return CardShuffler.shuffle(cards, `${match.id}:${match.currentTurnIndex}`);
+  }
+
+  static play(scenario: Scenario, match: ActiveMatch, card: Card, now: number): MatchSession {
+    const stats = applyDelta(match.stats, card.delta);
+    const currentTurnIndex = match.currentTurnIndex + 1;
+    const next = { ...match, stats, currentTurnIndex, history: [...match.history, card.id] };
+    if (isKnockedOut(stats) || !scenario.cards.some((candidate) => candidate.turnIndex === currentTurnIndex)) {
+      return { ...next, status: 'completed', endingStampCode: selectEndingStamp(stats), completedAt: now };
+    }
+    return next;
+  }
+}
+
+function invalidScenario(): DomainError {
+  return new DomainError('INVALID_SCENARIO_CONTENT', 'Scenario content is incomplete.', 500);
+}
+
+export function isKnockedOut({ goal, rapport, boundary }: SurvivalStats): boolean {
+  return goal === 0 || rapport === 0 || boundary === 0;
+}
+
+export function selectEndingStamp({ goal, rapport, boundary }: SurvivalStats): EndingStamp {
+  if (goal === 0) return 'EMPTY_HANDED';
+  if (rapport === 0) return 'BRIDGE_BURNER';
+  if (boundary === 0) return 'YES_MAN';
+  if (goal >= 70 && rapport >= 70 && boundary >= 70) return 'MASTER_NEGOTIATOR';
+  if (goal < 30) return 'EMPTY_HANDED';
+  if (rapport < 30) return 'BRIDGE_BURNER';
+  if (boundary < 30) return 'YES_MAN';
+  return 'SURVIVOR';
+}

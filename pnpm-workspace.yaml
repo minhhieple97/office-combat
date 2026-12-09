@@ -1,0 +1,17 @@
+allowBuilds:
+  '@google/genai': false
+  '@parcel/watcher': true
+  '@swc/core': true
+  esbuild: true
+  protobufjs: false
+  workerd: true
+overrides:
+  'esbuild@0.18.20': 0.25.12
+  'postcss@8.4.31': 8.5.34
+  'sharp@0.35.2': 0.35.5
+  'terser@5.46.0': 5.51.4
+  'undici@7.29.0': 7.30.2
+  # Use the same Workerd build in Wrangler and the Workers test pool.
+  'workerd@1.20260815.1': 1.20261203.1
+  'ws@8.21.0': 8.23.1
+  'zod@4.4.3': 4.6.7

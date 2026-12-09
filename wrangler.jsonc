@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "workplace-sparring-arena",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "workplace-sparring-arena" }],
+  "observability": { "enabled": true },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "workplace-sparring-db",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "drizzle/migrations"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "MEDIA_BUCKET", "bucket_name": "workplace-sparring-media" },
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "workplace-sparring-next-cache" }
+  ],
+  "kv_namespaces": [{ "binding": "APP_KV", "id": "00000000000000000000000000000001" }],
+  "vars": {
+    "LLM_PROVIDER": "none",
+    "VOICE_PROVIDER": "static_r2",
+    "NEXT_PRIVATE_MINIMAL_MODE": "1"
+  }
+}

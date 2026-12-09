@@ -1,0 +1,35 @@
+{
+  "Site": {
+    "title": "Workplace Sparring Arena",
+    "description": "Three rounds of office brinkmanship. Pick your replies to protect your goal, rapport, and boundaries.",
+    "back": "Back to lobby"
+  },
+  "Controls": {
+    "theme": "Switch theme",
+    "vi": "Tiếng Việt",
+    "en": "English",
+    "full": "Voice and sound effects",
+    "sfx_only": "Sound effects only",
+    "muted": "Muted"
+  },
+  "Arena": {
+    "goal": "Goal",
+    "rapport": "Rapport",
+    "boundary": "Boundaries",
+    "xray": "X-Ray",
+    "turn": "Round {number}",
+    "preview": "Preview voice",
+    "play": "Play card",
+    "retry": "Play again",
+    "loot": "Field guide",
+    "copy": "Copy",
+    "copied": "Copied",
+    "chat": "Chat",
+    "email": "Email",
+    "MASTER_NEGOTIATOR": "Master negotiator",
+    "YES_MAN": "People pleaser",
+    "BRIDGE_BURNER": "Bridge burner",
+    "EMPTY_HANDED": "Empty-handed",
+    "SURVIVOR": "Survivor"
+  }
+}

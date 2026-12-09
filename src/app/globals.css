@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-brutal: var(--border-brutal);
+  --color-tactical: var(--accent-tactical);
+  --color-hard: var(--accent-hard);
+  --color-soft: var(--accent-soft);
+  --color-xray: var(--accent-xray);
+}
+
+@utility shadow-brutal {
+  box-shadow: var(--shadow-brutal);
+}
+
+:root {
+  --background: #fbf7ee;
+  --foreground: #121215;
+  --card: #ffffff;
+  --card-foreground: #121215;
+  --primary: #ffe600;
+  --primary-foreground: #121215;
+  --accent-tactical: #7c3aed;
+  --accent-hard: #ff3b30;
+  --accent-soft: #10b981;
+  --accent-xray: #06b6d4;
+  --border-brutal: #121215;
+  --shadow-brutal: 4px 4px 0px #121215;
+  --dot-pattern: rgb(18 18 21 / 8%);
+}
+
+.dark {
+  --background: #0e0f14;
+  --foreground: #f4f4f5;
+  --card: #181a22;
+  --card-foreground: #f4f4f5;
+  --primary: #ffe600;
+  --primary-foreground: #0e0f14;
+  --accent-tactical: #a78bfa;
+  --accent-hard: #fb7185;
+  --accent-soft: #34d399;
+  --accent-xray: #22d3ee;
+  --border-brutal: #e4e4e7;
+  --shadow-brutal: 4px 4px 0px #000000;
+  --dot-pattern: rgb(255 230 0 / 8%);
+}
+
+body {
+  min-height: 100vh;
+  color: var(--foreground);
+  background-color: var(--background);
+  background-image: radial-gradient(var(--dot-pattern) 1px, transparent 1px);
+  background-size: 18px 18px;
+}

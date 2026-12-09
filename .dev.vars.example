@@ -1,0 +1,2 @@
+NEXTJS_ENV=development
+TURNSTILE_ALLOW_LOCAL=true

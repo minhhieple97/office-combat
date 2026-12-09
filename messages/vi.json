@@ -1,0 +1,35 @@
+{
+  "Site": {
+    "title": "Công Sở Thực Chiến",
+    "description": "Đấu trí công sở qua ba hiệp. Chọn cách đáp để giữ mục tiêu, thiện cảm và vị thế.",
+    "back": "Về sảnh"
+  },
+  "Controls": {
+    "theme": "Đổi giao diện",
+    "vi": "Tiếng Việt",
+    "en": "English",
+    "full": "Giọng đọc và hiệu ứng",
+    "sfx_only": "Chỉ hiệu ứng",
+    "muted": "Im lặng"
+  },
+  "Arena": {
+    "goal": "Mục tiêu",
+    "rapport": "Thiện cảm",
+    "boundary": "Vị thế",
+    "xray": "X-Quang",
+    "turn": "Hiệp {number}",
+    "preview": "Nghe thử",
+    "play": "Tung chiêu",
+    "retry": "Chơi lại",
+    "loot": "Bí kíp",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "chat": "Zalo",
+    "email": "Email",
+    "MASTER_NEGOTIATOR": "Cao thủ đàm phán",
+    "YES_MAN": "Thánh ôm việc",
+    "BRIDGE_BURNER": "Chiến thần hơn thua",
+    "EMPTY_HANDED": "Trắng tay mục tiêu",
+    "SURVIVOR": "Sống sót"
+  }
+}
