@@ -1,10 +1,19 @@
 # Công Sở Thực Chiến
 
-Workplace Sparring Arena is a bilingual, zero-typing office card game. The local seed contains three complete scenarios with three rounds each.
+> **22:30, tối thứ Sáu.** Sếp nhắn nhóm Zalo nhờ sửa gấp file họp thứ Hai. Bạn có ba lá bài và ba hiệp để chốt việc mà vẫn giữ được tối thứ Sáu.
 
-## Run locally
+*Workplace Sparring Arena* là game đấu thẻ tình huống công sở bằng tiếng Việt và tiếng Anh. Chạm hoặc giữ lá để xem và nghe thử lời đáp. Vuốt lên để tung chiêu. Mỗi câu trả lời làm đổi **Mục tiêu**, **Thiện cảm** và **Vị thế**.
 
-Use Node.js 22.13 or later and pnpm 12. On Linux, use a system that supports the Workerd binaries.
+[Chơi thử](#chơi-thử) · [Luật đấu](#luật-đấu) · [Kiểm chứng](#kiểm-chứng) · [Vận hành Worker](#vận-hành-worker) · [English](#english)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/arena-dark.png">
+  <img src="docs/readme/arena-light.png" alt="Hiệp hai trong hồ sơ Tin nhắn Zalo lúc 22:30, với thanh điểm, thông báo Bắt bài, ba lá phản hồi và nhật ký hiệp đấu." width="1440" height="900">
+</picture>
+
+## Chơi thử
+
+Dùng Node.js 24 và pnpm 12.23.0 trên máy hỗ trợ Workerd.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -14,32 +23,73 @@ pnpm db:seed:local
 pnpm dev
 ```
 
-Open `http://localhost:3000/vi` or `/en`. The root URL uses the browser language with Vietnamese as the fallback. Scenario slugs stay the same across languages. Run `pnpm test` for typecheck, lint, and unit and integration tests. Use the [verification skill](.agents/skills/verify/SKILL.md) for the full Workerd pipeline.
+Mở [sảnh tiếng Việt](http://localhost:3000/vi) hoặc [English lobby](http://localhost:3000/en). Trang gốc chọn theo ngôn ngữ trình duyệt, mặc định tiếng Việt.
 
-`pnpm preview` builds OpenNext and starts Wrangler against local bindings. To allow guest starts in this local production-mode preview, copy `.dev.vars.example` to `.dev.vars`. Keep that bypass local. A configured Turnstile secret always takes precedence.
+1. Vào **Tin nhắn Zalo lúc 22:30** và đánh lá **Chiến thuật**. Sang hiệp hai, sếp kéo giám đốc vào nhóm.
+2. Chạm lại lá cùng kiểu để xem mức trừ điểm. Thử một lá **Nhún nhường** để thấy dự báo khi đổi giọng. Bấm **X-Quang** để đọc điều sếp đang nghĩ.
+3. Đánh **Chiến thuật → Nhún nhường → Chiến thuật** để chốt **81/100**. Bấm **Thách đồng nghiệp**, rồi mở link ở cửa sổ riêng để vào cùng hồ sơ với mốc 81.
 
-The Worker sets `NEXT_PRIVATE_MINIMAL_MODE=1` so the Next.js request handler can run without loading the middleware manifest from disk. OpenNext runs locale middleware before that handler. [OpenNext runtime issue](https://github.com/opennextjs/opennextjs-cloudflare/issues/1232)
+Để thử bản build trên OpenNext Workerd, chạy lệnh dưới đây sau khi đã migrate và seed. File `.dev.vars.example` bật Turnstile bypass cho preview local khi chưa cấu hình secret.
 
-## Gameplay and storage contracts
+```sh
+test -e .dev.vars || cp .dev.vars.example .dev.vars
+pnpm preview
+```
 
-- Browser navigation establishes an HttpOnly guest cookie before play or checkout. API clients can establish it with `POST /api/v1/matches`. Send it with each turn and X-ray request. The arena keeps the match ID in its play URL so the same guest can reload or switch locale and continue from the saved round.
-- A repeated or stale turn returns `409 INVALID_TURN`. D1 checks the owner, status, and round before accepting a write. The match and its loot award finish in one batch. Each completed match unlocks its scenario loot and only a stronger stamp can replace a previous one.
-- Goal, rapport, and boundary stay in the range 0–100. A zero ends the match. The three zero-stat endings are checked in goal, rapport, then boundary order. Otherwise all three scores at 70 or above earn Master Negotiator. A score below 30 uses the same order for the three failure endings. Remaining outcomes earn Survivor.
-- Scenario lists use a five-minute KV cache. D1 enforces ten synthesis requests per client IP and minute, including concurrent requests. KV caches exhausted windows.
-- `POST /api/v1/webhooks/payment` accepts SePay HMAC-SHA256 events and replies with `{"success":true}` after handling them. Settlement requires the receiving account, order code, and amount to match. The unique provider event ID prevents crediting another order. Guest checkout opens only with a configured account and a premium case. `GET /api/v1/payment` reports the guest's entitlement. [SePay webhook authentication](https://developer.sepay.vn/en/sepay-webhooks/xac-thuc)
+Mở địa chỉ Wrangler in ra. Bật **Chỉ hiệu ứng · SFX** trong cài đặt âm thanh để thử nhịp báo khi đối thủ bắt bài.
 
-New browser matches default to Read & react. Choose the original rules from the match briefing to play the MVP scoring. A shared challenge opens the same case and sets a target equal to the sender’s lowest final meter. [Design decisions](docs/evolution-decisions.md)
+## Luật đấu
 
-## Cloudflare and providers
+| Hồ sơ | Chuyện gì xảy ra |
+| --- | --- |
+| **#01 · Tin nhắn Zalo lúc 22:30** | Sếp gọi sửa slide ngoài giờ. Việc nào thật sự cần chốt tối nay? |
+| **#02 · Chị Vy nhận công trước phòng họp** | Phần phân tích của bạn vừa được người khác nhận công. Cả phòng đang nghe. |
+| **#03 · Lương đóng băng, KPI vẫn chạy** | Quản lý nhắc lại chuyện ngân sách, trong khi phạm vi công việc của bạn đã tăng. |
 
-### Production checklist
+- **Bắt bài.** Sau lượt mở màn, đối thủ bắt theo kiểu lá bạn vừa đánh. Lặp kiểu bị trừ 22 điểm khỏi hiệu ứng của lá trên mỗi chỉ số. Đổi kiểu để mở đường phản đòn. Bản xem trước hiển thị điểm sẽ đổi trước khi bạn tung lá.
+- **Chốt trận.** Một chỉ số chạm 0 sẽ kết thúc ván. Khi cả ba đạt ít nhất 70, bạn nhận dấu **Cao thủ đàm phán**. Hoàn thành hồ sơ để mở Bí Kíp và mẫu câu liên quan, có thể sao chép cho chat hoặc email.
+- **Thách đồng nghiệp.** Điểm giữ thế là chỉ số thấp nhất khi chốt ván. Link chia sẻ mở cùng hồ sơ với mốc đó. Ảnh xem trước của link có QR dẫn thẳng vào trận.
+- **Luật gốc.** Chọn **Chơi theo luật gốc** ở màn mở trận để dùng cách tính điểm MVP. Phiên đã lưu tiếp tục theo bản luật lúc tạo, kể cả khi tải lại hoặc đổi ngôn ngữ.
 
-- Set the production `DB` database ID and `APP_KV` namespace ID in [wrangler.jsonc](wrangler.jsonc). Provision private R2 buckets for `MEDIA_BUCKET` and `NEXT_INC_CACHE_R2_BUCKET`. Run D1 migrations and load the six content tables for a fresh database.
-- Set `TURNSTILE_SITE_KEY` in Wrangler's `vars` and Worker secret `TURNSTILE_SECRET_KEY` for the production hostname. Keep `TURNSTILE_ALLOW_LOCAL` unset or `false`.
-- Keep live checkout closed for the three free seed scenarios. Before opening it, add paid content and an entitlement recovery path. Set `SEPAY_BANK` and `SEPAY_ACCOUNT` in Wrangler's `vars` and `SEPAY_WEBHOOK_SECRET` as a Worker secret. Configure an inbound JSON webhook with HMAC-SHA256 at `/api/v1/webhooks/payment` for the same receiving account. Set the payment-code prefix to `CSTC` with a 20-character alphanumeric suffix. Verify settlement and retry behavior in SePay Test Mode. [SePay webhook integration](https://developer.sepay.vn/en/sepay-webhooks/tich-hop-webhook)
-- Configure GitHub's `production` environment with variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN`. Run the manual `deploy=true` workflow on `main` and check Cloudflare startup time and request CPU. Keep runtime secrets in Worker bindings.
+[Đọc quyết định cân bằng và giới hạn thiết bị đã kiểm tra](docs/evolution-decisions.md)
 
-For an empty production D1, prepare the content SQL locally and import it after remote migrations. The export includes only the six content tables.
+## Kiểm chứng
+
+Chạy `pnpm test` để kiểm tra kiểu, lint, unit test và integration test. Khi cần kiểm tra cả bản build và trình duyệt, chạy verifier của repo.
+
+```sh
+pnpm exec playwright install --with-deps chromium webkit
+.agents/skills/verify/verify.sh
+```
+
+Verifier chạy lại các kiểm tra đó, dựng một Worker cô lập và chạy Chromium lẫn WebKit ở **375×844** và **1440×900**. Kết quả kiểm thử, kích thước bundle và profile startup local nằm dưới `.audit/`. [Hướng dẫn verifier](.agents/skills/verify/SKILL.md)
+
+## Vận hành Worker
+
+Next.js và OpenNext chạy giao diện và API trên Cloudflare Workers. Luật chơi nằm trong [Domain](src/domain), D1 lưu nội dung và phiên đấu, KV cache danh sách hồ sơ, còn R2 phục vụ giọng đã bake. [Đặc tả kỹ thuật](requirements.md)
+
+<details>
+<summary><strong>Phiên chơi, API và lưu trữ</strong></summary>
+
+- Điều hướng trình duyệt tạo cookie khách HttpOnly trước khi chơi hoặc checkout. API client có thể nhận cookie bằng `POST /api/v1/matches` và gửi lại khi đánh bài hoặc dùng X-Quang. URL chơi giữ ID trận để cùng khách có thể tải lại hoặc chuyển ngôn ngữ. Slug hồ sơ dùng chung giữa hai ngôn ngữ.
+- `POST /api/v1/matches` nhận `ruleset` tùy chọn và mặc định `classic`. Trình duyệt mặc định tạo trận `pressure-v1`. Migration gán `classic` cho bản ghi cũ.
+- Lượt trùng hoặc đã cũ trả `409 INVALID_TURN`. D1 kiểm tra chủ phiên, trạng thái và số hiệp trước khi ghi. Chốt trận và cấp Bí Kíp chạy trong cùng batch. Khi chơi lại, dấu mạnh hơn mới thay dấu đã lưu.
+- Ba chỉ số được kẹp trong 0–100. Khi nhiều chỉ số cùng chạm 0, thứ tự chọn dấu là Mục tiêu, Thiện cảm, Vị thế. Sau khi xét điều kiện Cao thủ đàm phán, cùng thứ tự áp dụng cho mức dưới 30. Các ván còn lại nhận dấu **Sống sót**.
+- KV cache danh sách hồ sơ trong năm phút. D1 giới hạn mười lượt tổng hợp giọng mỗi IP mỗi phút, kể cả khi gọi đồng thời. KV cache các cửa sổ đã hết lượt.
+- `POST /api/v1/webhooks/payment` kiểm tra HMAC-SHA256 và trả `{"success":true}` sau khi xử lý sự kiện hợp lệ. Hệ thống đối chiếu tài khoản nhận, mã đơn và số tiền. ID sự kiện nhà cung cấp duy nhất chặn việc dùng lại sự kiện cho đơn khác. Checkout cần tài khoản đã cấu hình và hồ sơ Pro. `GET /api/v1/payment` đọc quyền của khách. [SePay webhook authentication](https://developer.sepay.vn/en/sepay-webhooks/xac-thuc)
+- `NEXT_PRIVATE_MINIMAL_MODE=1` cho phép request handler của Next.js chạy trên Workerd mà không cần đọc middleware manifest từ đĩa. OpenNext chạy middleware ngôn ngữ trước handler. [OpenNext runtime issue](https://github.com/opennextjs/opennextjs-cloudflare/issues/1232)
+
+</details>
+
+<details>
+<summary><strong>D1, R2 và cấu hình production</strong></summary>
+
+- Điền ID của `DB` và `APP_KV` trong [wrangler.jsonc](wrangler.jsonc). Tạo hai bucket riêng tư `MEDIA_BUCKET` và `NEXT_INC_CACHE_R2_BUCKET`. Với D1 mới, chạy migration rồi nạp sáu bảng nội dung.
+- Đặt `TURNSTILE_SITE_KEY` trong Wrangler và `TURNSTILE_SECRET_KEY` dưới dạng Worker secret cho hostname production. Giữ `TURNSTILE_ALLOW_LOCAL` ở `false` hoặc để trống.
+- Ba hồ sơ seed đều miễn phí. Trước khi bật checkout live, chuẩn bị nội dung trả phí và cách khôi phục quyền. Đặt `SEPAY_BANK`, `SEPAY_ACCOUNT` và secret `SEPAY_WEBHOOK_SECRET`. Đăng ký webhook JSON có HMAC-SHA256 tới `/api/v1/webhooks/payment` cho cùng tài khoản nhận. Mã thanh toán dùng tiền tố `CSTC` và 20 ký tự chữ hoặc số. Thử chốt đơn và gửi lại webhook trong SePay Test Mode. [SePay webhook integration](https://developer.sepay.vn/en/sepay-webhooks/tich-hop-webhook)
+- Cấu hình biến `CLOUDFLARE_ACCOUNT_ID` và secret `CLOUDFLARE_API_TOKEN` trong GitHub environment `production`. Khi phát hành, chạy workflow thủ công trên `main` với `deploy=true`, rồi kiểm tra startup và request CPU trên Cloudflare. [Workflow](.github/workflows/ci-cd.yml)
+
+Để nạp nội dung vào D1 production mới, xuất sáu bảng nội dung từ database local rồi import sau migration.
 
 ```bash
 pnpm db:migrate:local
@@ -52,15 +102,17 @@ pnpm exec wrangler d1 migrations apply DB --remote
 pnpm exec wrangler d1 execute DB --remote --file .audit/release-content.sql
 ```
 
-The default `LLM_PROVIDER=none` and `VOICE_PROVIDER=static_r2` settings require no external AI calls. Leave `PUBLIC_R2_CDN_URL` unset to serve audio at same-origin `/media/voice` from the private R2 bucket. The media route supports byte ranges. English matches omit missing voice URLs, and browsers that cannot play Ogg Opus skip those clips.
+</details>
 
-To enable Gemini, set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY`. The adapter uses `gemini-3.5-flash-lite`, Google's published replacement for the retired `gemini-2.5-flash`. [Gemini model deprecations](https://aistudio.google.com/docs/deprecations#gemini-2.5-flash-models)
+<details>
+<summary><strong>Giọng đọc, Gemini và bake Opus</strong></summary>
 
-To enable live Vietnamese voice, set `VOICE_PROVIDER=zerotts` and `ZEROTTS_API_URL` to the full HTTP service endpoint. The adapter posts JSON with `text`, `voice`, `audio_temperature`, and `cfg_scale`, and expects a binary WAV, Ogg/Opus, or MP3 response. `ZEROTTS_API_TOKEN` supplies optional bearer authentication. Live audio uses server-derived cache keys. English uses baked audio or the silent fallback. [Upstream ZeroTTS](https://github.com/zeroweight-ai/ZeroTTS)
+Mặc định `LLM_PROVIDER=none` và `VOICE_PROVIDER=static_r2`. Để dùng giọng có sẵn trên R2 riêng tư, giữ `PUBLIC_R2_CDN_URL` trống. Route `/media/voice` phục vụ cùng origin và hỗ trợ byte range. Lượt tiếng Anh thiếu file giọng sẽ tiếp tục với SFX. Trình duyệt thiếu Ogg Opus cũng bỏ qua clip đó.
 
-## Bake Vietnamese voices offline
+- Để bật Gemini, đặt `LLM_PROVIDER=gemini` và secret `GEMINI_API_KEY`. Adapter hiện dùng `gemini-3.5-flash-lite`. [Gemini model deprecations](https://ai.google.dev/gemini-api/docs/deprecations#gemini-2.5-flash-models)
+- Để tổng hợp giọng VI trực tiếp, đặt `VOICE_PROVIDER=zerotts` và `ZEROTTS_API_URL` thành URL đầy đủ của endpoint. `ZEROTTS_API_TOKEN` là bearer token tùy chọn. Adapter gửi `text`, `voice`, `audio_temperature`, `cfg_scale` và nhận WAV, Ogg/Opus hoặc MP3. Cache key do server tạo. [Upstream ZeroTTS](https://github.com/zeroweight-ai/ZeroTTS)
 
-Install ZeroTTS 0.1.5 in a Python virtual environment and ensure FFmpeg has `libopus` support.
+Cài ZeroTTS 0.1.5 trong Python virtual environment và dùng FFmpeg hỗ trợ `libopus`.
 
 ```sh
 python -m pip install zerotts==0.1.5
@@ -68,7 +120,7 @@ python scripts/bake-voices-zerotts.py --manifest
 python scripts/bake-voices-zerotts.py --output baked-voices
 ```
 
-The baker reads the D1 seed and writes 32 kbps mono Opus files under `baked-voices/voices/vi/`. Set `--model /path/to/model` to use a local model folder. Run this from the repository to sync all 51 clips to production R2. It can recover missing baked files from local R2 before uploading.
+Script đọc seed D1 và tạo Opus mono 32 kbps dưới `baked-voices/voices/vi/`. Chỉ định `--model /path/to/model` để dùng model local. Block sau đồng bộ 51 clip vào R2 khi được phép phát hành. Nếu thiếu file đã bake, script phục hồi clip đã có trong R2 local trước khi upload.
 
 ```bash
 (
@@ -93,8 +145,12 @@ The baker reads the D1 seed and writes 32 kbps mono Opus files under `baked-voic
 )
 ```
 
-Use `--local` in place of `--remote` to exercise the R2 media route in preview. English dialogue is localized in D1 and can play separately baked audio from its existing `voices/en/` keys.
+Dùng `--local` thay `--remote` để thử route media trong preview. Các clip tiếng Anh có thể được bake riêng vào các key `voices/en/` đã khai báo trong dữ liệu.
 
-## Verify the production build locally
+</details>
 
-Run `pnpm exec playwright install --with-deps chromium webkit` and `.agents/skills/verify/verify.sh`. CI runs the same verifier against OpenNext Workerd with Chromium and WebKit at 375×844 and 1440×900. The run saves evidence, bundle sizes, and a local startup profile under `.audit/`. [Verification skill](.agents/skills/verify/SKILL.md)
+## English
+
+**Workplace Sparring Arena** is a bilingual, zero-typing office card game. Tap to preview a reply and flick to play it. From round two, **Read & react** punishes repeated approaches. Your lowest final meter becomes a score you can challenge a coworker to beat.
+
+Follow the commands under [Play locally](#chơi-thử), then open the [English lobby](http://localhost:3000/en). Pick **The 10:30 PM Slack ping** and play Tactical, Accommodating, Tactical to set an **81/100** target.
