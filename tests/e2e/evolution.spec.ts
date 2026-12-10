@@ -74,7 +74,7 @@ test("a shared target opens a new match and compares the recipient's play", asyn
   await press(page.getByRole("button", { name: "Challenge a coworker" }), isMobile);
   const expected = new URL("/en/arena/late-night-ping?challenge=pressure-v1.81", baseURL).href;
   await expect(page.locator("html")).toHaveAttribute("data-copied-link", expected);
-  await expect(page.getByText("Link copied")).toBeVisible();
+  await expect(page.getByText("Link copied", { exact: true })).toBeVisible();
 
   const recipient = await browser.newPage({ baseURL, viewport: page.viewportSize() ?? undefined, isMobile, hasTouch: isMobile });
   try {

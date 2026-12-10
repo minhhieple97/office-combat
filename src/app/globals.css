@@ -124,7 +124,7 @@ body {
 .arena-card:first-child { --card-fan-angle: -3.5deg; }
 .arena-card:last-child { --card-fan-angle: 3.5deg; }
 .pressure-note {
-  box-shadow: 3px 3px 0 var(--border-brutal);
+  box-shadow: var(--shadow-brutal);
   border-inline-start: 7px solid var(--accent-hard);
   animation: pressure-enter 180ms ease-out both;
 }
