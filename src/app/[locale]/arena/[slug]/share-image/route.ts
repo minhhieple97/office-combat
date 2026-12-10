@@ -18,8 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
 
   const [{ listScenarios }, site, arena, lobby, pressure] = await Promise.all([
     getContainer(), getTranslations({ locale, namespace: "Site" }), getTranslations({ locale, namespace: "Arena" }),
-    getTranslations({ locale, namespace: "Pressure" }),
-    getTranslations({ locale, namespace: "Lobby" }),
+    getTranslations({ locale, namespace: "Lobby" }), getTranslations({ locale, namespace: "Pressure" }),
   ]);
   const scenario = (await listScenarios.execute(input.data)).find((item) => item.slug === slug);
   if (!scenario) return new Response(null, { status: 404 });

@@ -26,6 +26,7 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
   const stamp = useRef<HTMLDivElement>(null);
   const status = t(result.endingStampCode);
   const { loot, challengeScore } = result;
+  const nextCase = nextSlug ? `/play/${nextSlug}${challengeScore === undefined ? "?rules=classic" : ""}` : "/";
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -53,7 +54,7 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
           <Button asChild variant="outline" className="px-2"><a href={`/${locale}/play/${scenario.slug}${target === undefined ? "" : challengeQuery(target)}`}>
             <RotateCcw aria-hidden size={16} className="shrink-0" />{p("retry")}
           </a></Button>}
-        <Button asChild><Link href={nextSlug ? `/play/${nextSlug}` : "/"}>{t("next")}<ArrowRight size={18} /></Link></Button>
+        <Button asChild><Link href={nextCase}>{t("next")}<ArrowRight size={18} /></Link></Button>
       </div>
     </div>
   );
