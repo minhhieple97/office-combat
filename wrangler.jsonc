@@ -16,7 +16,7 @@
     {
       "binding": "DB",
       "database_name": "workplace-sparring-db",
-      "database_id": "00000000-0000-4000-8000-000000000001",
+      "database_id": "3dddf0a9-1094-43f2-9012-a4e1584dba22",
       "migrations_dir": "drizzle/migrations"
     }
   ],
@@ -24,8 +24,9 @@
     { "binding": "MEDIA_BUCKET", "bucket_name": "workplace-sparring-media" },
     { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "workplace-sparring-next-cache" }
   ],
-  "kv_namespaces": [{ "binding": "APP_KV", "id": "00000000000000000000000000000001" }],
+  "kv_namespaces": [{ "binding": "APP_KV", "id": "0578336e65d84d199526e84e30f59883" }],
   "vars": {
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGoz3vGhU7ZpFKpF",
     "LLM_PROVIDER": "none",
     "VOICE_PROVIDER": "static_r2",
     "NEXT_PRIVATE_MINIMAL_MODE": "1"

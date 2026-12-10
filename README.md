@@ -89,7 +89,7 @@ Next.js và OpenNext chạy giao diện và API trên Cloudflare Workers. Luật
 - Ba hồ sơ seed đều miễn phí. Trước khi bật checkout live, chuẩn bị nội dung trả phí và cách khôi phục quyền. Đặt `SEPAY_BANK`, `SEPAY_ACCOUNT` và secret `SEPAY_WEBHOOK_SECRET`. Đăng ký webhook JSON có HMAC-SHA256 tới `/api/v1/webhooks/payment` cho cùng tài khoản nhận. Mã thanh toán dùng tiền tố `CSTC` và 20 ký tự chữ hoặc số. Thử chốt đơn và gửi lại webhook trong SePay Test Mode. [SePay webhook integration](https://developer.sepay.vn/en/sepay-webhooks/tich-hop-webhook)
 - Cấu hình biến `CLOUDFLARE_ACCOUNT_ID` và secret `CLOUDFLARE_API_TOKEN` trong GitHub environment `production`. Khi phát hành, chạy workflow thủ công trên `main` với `deploy=true`, rồi kiểm tra startup và request CPU trên Cloudflare. [Workflow](.github/workflows/ci-cd.yml)
 
-Để nạp nội dung vào D1 production mới, xuất sáu bảng nội dung từ database local rồi import sau migration.
+Để nạp nội dung vào D1 production mới, xuất sáu bảng từ database local. Sắp xếp các lệnh `INSERT` để bảng cha được nạp trước bảng con. Wrangler xuất bảng theo thứ tự riêng, nên file xuất thẳng có thể bị D1 từ chối vì khóa ngoại.
 
 ```bash
 pnpm db:migrate:local
@@ -98,8 +98,11 @@ mkdir -p .audit
 pnpm exec wrangler d1 export DB --local --no-schema \
   --table scenarios scenario_translations scenario_turns scenario_turn_translations turn_cards turn_card_translations \
   --output .audit/release-content.sql
+for table in scenarios scenario_translations scenario_turns scenario_turn_translations turn_cards turn_card_translations; do
+  grep "^INSERT INTO \"$table\"" .audit/release-content.sql
+done > .audit/release-content-ordered.sql
 pnpm exec wrangler d1 migrations apply DB --remote
-pnpm exec wrangler d1 execute DB --remote --file .audit/release-content.sql
+pnpm exec wrangler d1 execute DB --remote --file .audit/release-content-ordered.sql
 ```
 
 </details>
