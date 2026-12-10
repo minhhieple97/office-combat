@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { challengeQuery, readChallengeTarget } from '@/application/dtos/challenge.dto';
+import { readChallengeTarget } from '@/application/dtos/challenge.dto';
+import { challengeQuery } from '@/application/dtos/challenge-query';
 import { compareChallengeScore } from '@/domain/engine/pressure-rules';
 
 test('round trips a versioned public target including zero and the maximum', () => {

@@ -1,13 +1,11 @@
 import { z } from 'zod';
+import { challengeTokenPrefix } from './challenge-query';
 
-const tokenPrefix = 'pressure-v1.';
-const challengeTokenSchema = z.string().regex(/^pressure-v1\.(?:0|[1-9]\d?|100)$/);
+const challengeTokenSchema = z.string().startsWith(challengeTokenPrefix)
+  .transform((value) => value.slice(challengeTokenPrefix.length))
+  .pipe(z.string().regex(/^(?:0|[1-9]\d?|100)$/).transform(Number));
 
 export function readChallengeTarget(value: unknown): number | undefined {
   const token = challengeTokenSchema.safeParse(value);
-  return token.success ? Number(token.data.slice(tokenPrefix.length)) : undefined;
-}
-
-export function challengeQuery(score: number): string {
-  return `?challenge=${tokenPrefix}${score}`;
+  return token.success ? token.data : undefined;
 }

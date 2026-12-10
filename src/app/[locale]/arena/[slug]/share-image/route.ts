@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { getContainer } from "@/application/container";
-import { challengeQuery, readChallengeTarget } from "@/application/dtos/challenge.dto";
+import { readChallengeTarget } from "@/application/dtos/challenge.dto";
+import { challengeQuery } from "@/application/dtos/challenge-query";
 import { listScenariosSchema } from "@/application/dtos/scenario.dto";
 import { endingStamps } from "@/domain/entities/match.entity";
 import { ogCard } from "@/modules/shared/server/og-card";

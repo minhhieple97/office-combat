@@ -3,7 +3,7 @@
 import { ArrowRight, RotateCcw, Share2, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type PointerEvent } from "react";
-import { challengeQuery } from "@/application/dtos/challenge.dto";
+import { challengeQuery } from "@/application/dtos/challenge-query";
 import type { CompletedMatchResult } from "@/application/dtos/match.dto";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
