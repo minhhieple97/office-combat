@@ -82,7 +82,7 @@ if (!ok || !data.some(({ slug, isPremium }) => slug === "late-night-ping" && !is
 }
 JS
 
-PLAYWRIGHT_BASE_URL="$base_url" E2E_SEPAY_CONFIGURED=1 E2E_SEPAY_WEBHOOK_SECRET=local-workerd-payment-fixture \
+env -u NO_COLOR PLAYWRIGHT_BASE_URL="$base_url" E2E_SEPAY_CONFIGURED=1 E2E_SEPAY_WEBHOOK_SECRET=local-workerd-payment-fixture \
   PLAYWRIGHT_JSON_OUTPUT_FILE="$run_dir/browser.json" pnpm test:e2e --reporter=list,json --output "$run_dir/browser" "$@"
 if grep -nF "MISSING_MESSAGE" "$run_dir/workerd.log"; then
   echo "Workerd rendered a missing translation."
