@@ -74,6 +74,7 @@ export function makeMatch(overrides: Partial<ActiveMatch> = {}): ActiveMatch {
     scenarioId: 'late-night-ping',
     locale: 'vi',
     ruleset: 'classic',
+    evidence: null,
     currentTurnIndex: 0,
     stats: { goal: 50, rapport: 50, boundary: 50 },
     history: [],

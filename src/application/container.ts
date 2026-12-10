@@ -50,8 +50,7 @@ export function createContainer(env: CloudflareEnv) {
   const llm = config.LLM_PROVIDER === 'gemini'
     ? new GeminiLLMProvider(requiredSetting(config.GEMINI_API_KEY, 'GEMINI_API_KEY'))
     : new NoopMockLLMProvider();
-  const audioUrl: AudioUrl = async (key, locale) =>
-    locale === 'en' && !await storage.exists(key).catch(() => false) ? null : storage.url(key);
+  const audioUrl: AudioUrl = async (key) => await storage.exists(key).catch(() => false) ? storage.url(key) : null;
 
   const checkout = config.SEPAY_WEBHOOK_SECRET && config.SEPAY_BANK && config.SEPAY_ACCOUNT
     ? { bank: config.SEPAY_BANK, account: config.SEPAY_ACCOUNT } : undefined;
@@ -60,9 +59,9 @@ export function createContainer(env: CloudflareEnv) {
     getCollection: new GetCollectionUseCase(matches, scenarios, payments),
     openCheckout: new OpenCheckoutUseCase(payments, scenarios, checkout),
     paymentStatus: (ownerKey: Parameters<typeof payments.hasAccess>[0]) => payments.hasAccess(ownerKey),
-    turnstileSiteKey: config.TURNSTILE_SITE_KEY,
+    turnstileSiteKey: allowLocalTurnstile && !config.TURNSTILE_SECRET_KEY ? undefined : config.TURNSTILE_SITE_KEY,
     listScenarios: new ListScenariosUseCase(scenarios, cache),
-    startMatch: new StartMatchUseCase(scenarios, matches, turnstile, payments, audioUrl),
+    startMatch: new StartMatchUseCase(scenarios, matches, turnstile, payments, audioUrl, matches),
     playCard: new PlayCardUseCase(scenarios, matches, audioUrl),
     revealXray: new RevealXrayUseCase(scenarios, matches),
     resumeMatch: new ResumeMatchUseCase(scenarios, matches, audioUrl),

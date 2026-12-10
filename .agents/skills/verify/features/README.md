@@ -3,7 +3,7 @@
 | Journey | Entry | Evidence |
 | --- | --- | --- |
 | [Lobby and settings](lobby.md) | `/vi` or `/en` | Stable route slug, persisted theme and audio mode |
-| [Arena](arena.md) | `/vi/play/late-night-ping` | Three turns, retained match on reload and locale change |
+| [Arena](arena.md) | `/vi/play/late-night-ping` | Exhibit preview, one receipt after reload, and playbook unlocked for the next match |
 | [Result and collection](collection.md) | Finish a match, then open `/vi/collection` | Copied template, durable playbook and stamp |
 | [Checkout](checkout.md) | `/vi`, Unlock Pro | D1-backed order and owner-specific activation |
 | [Sharing](sharing.md) | `/vi/arena/late-night-ping` | Localized share page and valid PNG |

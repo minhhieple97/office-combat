@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import { z } from "zod";
 import { POST as createMatch } from "@/app/api/v1/matches/route";
+import type { ArenaRuleset } from "@/domain/entities/match.entity";
 
 export const origin = "https://arena.example";
 
@@ -25,7 +26,7 @@ export async function expectError(response: Response, status: number, code: stri
   expect(await response.json()).toMatchObject({ ok: false, error: { code } });
 }
 
-export async function openGuestMatch(existingCookie?: string, options: { ruleset?: "pressure-v1" } = {}) {
+export async function openGuestMatch(existingCookie?: string, options: { ruleset?: ArenaRuleset; locale?: "vi" | "en" } = {}) {
   const headers = existingCookie ? { cookie: existingCookie } : undefined;
   const response = await createMatch(post("/api/v1/matches", { scenarioId: "late-night-ping", ...options }, headers));
   const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? existingCookie;

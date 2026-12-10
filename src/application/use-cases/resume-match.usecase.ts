@@ -1,10 +1,9 @@
 import { ArenaStateMachine } from '../../domain/engine/arena-state-machine';
-import { pressureDelta } from '../../domain/engine/pressure-rules';
 import type { MatchOwnerKey } from '../../domain/entities/match.entity';
 import type { IMatchRepository } from '../../domain/ports/match.repository.port';
 import type { IScenarioRepository } from '../../domain/ports/scenario.repository.port';
 import type { Locale } from '../../domain/value-objects/locale.vo';
-import { applyDelta, clampStats, statChange } from '../../domain/value-objects/survival-stats.vo';
+import { clampStats, statChange } from '../../domain/value-objects/survival-stats.vo';
 import { activeMatchView, type AudioUrl, type ResumedMatch } from '../dtos/match.dto';
 import { CompleteMatchUseCase } from './complete-match.usecase';
 
@@ -24,14 +23,15 @@ export class ResumeMatchUseCase {
     if (!scenario) return null;
 
     let previous = clampStats(scenario.initialStats);
+    const filed = match.evidence?.filed;
     const journal = match.history.flatMap((cardId, index) => {
       const card = scenario.cards.find(({ id }) => id === cardId);
       if (!card) return [];
-      const readStyle = ArenaStateMachine.readStyle(scenario, { ...match, currentTurnIndex: index });
-      const next = applyDelta(previous, pressureDelta(card, readStyle));
+      const evidenceId = filed?.turnIndex === index ? filed.id : undefined;
+      const next = ArenaStateMachine.project(scenario, { ...match, currentTurnIndex: index, stats: previous }, card, evidenceId);
       const stats = statChange(previous, next);
       previous = next;
-      return [{ index, title: card.shortTitle, stats }];
+      return [{ index, title: card.shortTitle, stats, ...(evidenceId && { evidenceId }) }];
     });
     if (match.status === 'completed') {
       return { status: 'completed', result: this.completeMatch.execute(match, scenario.loot), journal };

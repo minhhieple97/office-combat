@@ -6,6 +6,7 @@ import type { CollectionView as Progress } from "@/application/use-cases/get-col
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { endingStamps } from "@/domain/entities/match.entity";
+import { playbookEvidence } from "@/domain/entities/evidence.entity";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import { BottomNav, SiteHeader } from "@/modules/shared/SiteChrome";
 import { CopyButton } from "@/modules/shared/CopyButton";
@@ -14,6 +15,7 @@ export function CollectionView({ progress, scenarios }: { progress: Progress; sc
   const t = useTranslations("Collection");
   const a = useTranslations("Arena");
   const l = useTranslations("Lobby");
+  const e = useTranslations("Evidence");
   const earnedStamps = new Set(progress.stamps);
   const unlocked = new Map(progress.cards.map((card) => [card.scenarioId, card]));
 
@@ -30,6 +32,7 @@ export function CollectionView({ progress, scenarios }: { progress: Progress; sc
           <TabsContent value="playbooks" className="mt-5 grid gap-4 sm:grid-cols-2">
             {scenarios.map((scenario) => {
               const card = unlocked.get(scenario.id);
+              const exhibit = Object.entries(playbookEvidence).find(([scenarioId]) => scenarioId === scenario.id)?.[1];
               return <article key={scenario.id} className={`brutal-panel p-4 ${card ? "" : "border-dashed"}`}>
                 <div className="flex items-center justify-between gap-2">
                   <Badge className={card ? "bg-primary text-primary-foreground" : "bg-background"}>{l("label", { code: scenario.code })}</Badge>
@@ -37,6 +40,9 @@ export function CollectionView({ progress, scenarios }: { progress: Progress; sc
                 </div>
                 <h2 className="mt-2 font-black">{card?.loot.title ?? t("locked")}</h2>
                 <p className="mt-2 text-sm">{card?.loot.bullets[0] ?? t("unlock")}</p>
+                {exhibit && <p className="mt-3 border-t-2 border-dashed border-brutal pt-2 text-xs font-bold">
+                  {e(card ? "unlocked" : "locked", { name: e(exhibit) })}
+                </p>}
               </article>;
             })}
           </TabsContent>

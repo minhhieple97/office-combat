@@ -1,0 +1,1 @@
+ALTER TABLE `match_sessions` ADD `evidence_json` text;

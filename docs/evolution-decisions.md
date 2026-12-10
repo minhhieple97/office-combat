@@ -32,3 +32,44 @@ Hai bảng điểm thử dùng mức phạt 20 và 22. Bộ kiểm tra duyệt 2
 - Vuốt bằng một tay trong Safari iOS và WebView Zalo. Đo độ mượt lúc banner đổi kèo xuất hiện trên máy yếu và lúc màn hình có thanh điều hướng hệ thống.
 - Thử chế độ im lặng, mở audio sau thao tác đầu tiên và chuyển nền rồi quay lại. Chạy WebKit emulated kiểm tra engine và bố cục, phần loa và vòng đời WebView cần thiết bị thật.
 - Thử hộp chia sẻ gốc và preview link trong Zalo và Slack sau khi host được cấp quyền công khai. Bộ kiểm tra local đã dùng nhánh sao chép URL và kiểm tra PNG trên Workerd.
+
+## Vào biên bản
+
+Bản Bắt bài đã làm việc đổi giọng có giá trị. Phần mở rộng thử thêm một câu hỏi khác. Khi cuộc trao đổi có người chứng kiến, bạn có nên đưa bằng chứng vào biên bản ngay hay giữ nó đến lượt cuối?
+
+| Hướng | Cái giá |
+| --- | --- |
+| Sinh tồn qua nhiều hồ sơ | Cần nối kết quả và quyền vào các hồ sơ. Người chơi phải qua cả một trận mới gặp quyết định mới. |
+| Suy luận bằng X-Quang | Hợp với thoại ẩn, nhưng một khi biết đáp án, cùng bộ manh mối mất giá trị chơi lại. |
+| Đàm phán đếm giờ và biến cố ngẫu nhiên | Tạo áp lực tức thì nhưng người đọc chậm khó so sánh lựa chọn. |
+| Vào biên bản và kẹp bằng chứng | Cho xem rõ cái được và cái mất trước khi tung bài. Bí Kíp mở thêm cách xử lý ngay trong ba hồ sơ cũ. |
+
+Từ hiệp hai, bản ghi chung làm thay đổi cái giá của từng lá. Tin nhắn đêm soi Vị thế, Cướp công soi Thiện cảm, Deal lương soi Mục tiêu. Cả hai hiệp còn lại đều trừ 13 vào chỉ số đang bị soi ngoài luật bắt bài. Thẻ Ghi chú đối chiếu trả lại 9 điểm vào chỉ số đó và mất 3 ở một chỉ số khác. Ba Bí Kíp hiện có lần lượt mở Dấu giờ gửi, Lịch sử chỉnh sửa và Lịch hẹn xét lại. Mỗi thẻ cộng 24 vào một chỉ số và trừ 4–6 vào một chỉ số khác. Có thể bỏ qua, kẹp vào hiệp hai hoặc giữ lại cho hiệp ba. Kẹp thẻ là lựa chọn của cùng một lượt với lá đối đáp.
+
+Bản thử duyệt 27 chuỗi giọng, hai thời điểm nộp và bốn loại bằng chứng trên số liệu seed. Điểm giữ thế tối đa khi giữ tay trống là 66 / 58 / 62. Thẻ khởi đầu nâng các mốc lên 75 / 62 / 71. Bí Kíp tương ứng với từng hồ sơ nâng lên 77 / 75 / 73. Nhánh thách đồng nghiệp tiếp tục dùng `pressure-v1` để hai người chơi dùng cùng bộ bài.
+
+### Trạng thái và hợp đồng
+
+```mermaid
+stateDiagram-v2
+    [*] --> Ready
+    Ready --> Opening: Start / snapshot owner evidence
+    Opening --> Hearing: cast turn 1
+    Hearing --> Armed: tap evidence
+    Armed --> Hearing: detach
+    Armed --> Armed: replace evidence
+    Hearing --> Hearing: cast plain turn 2 / advance
+    Armed --> Filed: cast with evidence on turn 2
+    Hearing --> Completed: cast turn 3 or knockout
+    Armed --> Completed: cast with evidence on turn 3 or knockout
+    Filed --> Completed: cast turn 3
+    Opening --> Completed: knockout
+    Armed --> Hearing: reload or switch locale before cast
+    Completed --> Ready: replay
+```
+
+- `evidence-v1` version hóa cách tính điểm. Classic và `pressure-v1` tiếp tục đọc cùng ba bộ nội dung. Mở hồ sơ từ sảnh dùng luật mới. Link thử thách cũ ghim luật Bắt bài và API khởi tạo cũ vẫn mặc định Classic.
+- Domain sở hữu `EvidenceId`, `EvidenceState`, chỉ số bị soi và phép tính điểm. Một phép chiếu phục vụ xem trước, tính lượt thật và dựng nhật ký. Application lấy danh sách Bí Kíp của chủ phiên khi khởi tạo và trả các phương án cùng dự báo đã kẹp trong khoảng 0–100. Giao diện chỉ chọn phương án và trình bày kết quả.
+- D1 thêm một cột nullable chứa danh sách được cấp lúc vào trận và biên nhận đã nộp nếu có. `POST .../turn` nhận `evidenceId` tùy chọn. Cùng một ghi có điều kiện kiểm tra chủ phiên, lượt và trạng thái lưu cả lá đáp lẫn bằng chứng. Knock-out đi qua cùng batch chốt dấu mộc và trao Bí Kíp.
+- Kẹp thử chỉ nằm ở trình duyệt và được bỏ khi reload hoặc đổi ngôn ngữ. Khi gửi lượt, giao diện khóa thao tác tiếp theo. Lỗi mạng cho phép thử lại. Nếu D1 đã ghi lượt, yêu cầu lặp bị từ chối và màn hình đưa nút tải lại để đọc trạng thái đã lưu. Reload sau khi ghi thành công đọc lượt, biên nhận và nội dung bằng locale mới. URL trận chỉ mở được bằng cookie của khách sở hữu.
+- Dùng lại seed VI/EN cho ba hồ sơ. Các nhãn luật và bằng chứng nằm trong hai tệp messages. Hiệu ứng hồ sơ dùng Canvas và Web Audio. API cấp URL thoại VI hoặc EN khi R2 có tệp tương ứng. Trình duyệt thiếu codec vẫn có phụ đề và hiệu ứng tùy chế độ âm thanh.

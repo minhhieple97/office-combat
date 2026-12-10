@@ -7,8 +7,8 @@ import { currentGuest } from "@/modules/shared/server-viewer";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [locale, owner, { listScenarios, getCollection }] = await Promise.all([getLocale(), currentGuest(), getContainer()]);
+  const [locale, owner, { listScenarios, paymentStatus }] = await Promise.all([getLocale(), currentGuest(), getContainer()]);
   const input = listScenariosSchema.parse({ locale });
-  const [scenarios, progress] = await Promise.all([listScenarios.execute(input), getCollection.execute(input.locale, owner)]);
-  return <LobbyView scenarios={scenarios} progress={progress} />;
+  const [scenarios, hasPro] = await Promise.all([listScenarios.execute(input), owner ? paymentStatus(owner) : false]);
+  return <LobbyView scenarios={scenarios} hasPro={hasPro} />;
 }

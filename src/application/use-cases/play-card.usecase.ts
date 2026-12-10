@@ -18,7 +18,7 @@ export class PlayCardUseCase {
     private readonly audioUrl: AudioUrl,
   ) {}
 
-  async execute({ id, ownerKey, cardId, turnIndex, locale }: PlayCardInput): Promise<PlayCardResult> {
+  async execute({ id, ownerKey, cardId, turnIndex, locale, evidenceId }: PlayCardInput): Promise<PlayCardResult> {
     const match = await this.matches.get(id, ownerKey);
     if (!match) throw new MatchNotFoundError();
     if (match.status !== 'in_progress' || turnIndex !== match.currentTurnIndex) throw new InvalidTurnError();
@@ -27,7 +27,7 @@ export class PlayCardUseCase {
     if (!scenario) throw new ScenarioNotFoundError();
 
     const card = ArenaStateMachine.cardForTurn(scenario, match, cardId);
-    const next = ArenaStateMachine.play(scenario, match, card, Date.now());
+    const next = ArenaStateMachine.play(scenario, match, card, Date.now(), evidenceId);
     const result: PlayCardResult = next.status === 'completed'
       ? this.completeMatch.execute(next, scenario.loot)
       : { matchId: id, stats: next.stats, status: next.status, turn: await turnView(scenario, next, this.audioUrl) };

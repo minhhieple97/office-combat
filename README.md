@@ -25,18 +25,18 @@ pnpm dev
 
 Mở [sảnh tiếng Việt](http://localhost:3000/vi) hoặc [English lobby](http://localhost:3000/en). Trang gốc chọn theo ngôn ngữ trình duyệt, mặc định tiếng Việt.
 
-1. Vào **Tin nhắn Zalo lúc 22:30** và đánh lá **Chiến thuật**. Sang hiệp hai, sếp kéo giám đốc vào nhóm.
-2. Chạm lại lá cùng kiểu để xem mức trừ điểm. Thử một lá **Nhún nhường** để thấy dự báo khi đổi giọng. Bấm **X-Quang** để đọc điều sếp đang nghĩ.
-3. Đánh **Chiến thuật → Nhún nhường → Chiến thuật** để chốt **81/100**. Bấm **Thách đồng nghiệp**, rồi mở link ở cửa sổ riêng để vào cùng hồ sơ với mốc 81.
+1. Vào **Tin nhắn Zalo lúc 22:30** và đánh lá **Chiến thuật**. Sang hiệp hai, cuộc trao đổi vào biên bản và Vị thế bị trừ 13 mỗi lượt.
+2. Chạm lá **Nhún nhường** rồi chạm **Ghi chú đối chiếu**. So sánh dự báo trước và sau khi kẹp. Chạm lại để tháo, hoặc vuốt lá đáp để nộp.
+3. Chốt trận rồi bấm **Đấu lại hồ sơ này**. Bí Kíp vừa mở đưa thêm **Dấu giờ gửi** vào khay. Thử giữ nó đến lượt cuối.
 
 Để thử bản build trên OpenNext Workerd, chạy lệnh dưới đây sau khi đã migrate và seed. File `.dev.vars.example` bật Turnstile bypass cho preview local khi chưa cấu hình secret.
 
 ```sh
 test -e .dev.vars || cp .dev.vars.example .dev.vars
-pnpm preview
+pnpm preview --port 8789
 ```
 
-Mở địa chỉ Wrangler in ra. Bật **Chỉ hiệu ứng · SFX** trong cài đặt âm thanh để thử nhịp báo khi đối thủ bắt bài.
+Mở [http://localhost:8789/vi](http://localhost:8789/vi). Bật **Chỉ hiệu ứng · SFX** trong cài đặt âm thanh để nghe tiếng kẹp giấy và đóng biên bản.
 
 ## Luật đấu
 
@@ -46,9 +46,10 @@ Mở địa chỉ Wrangler in ra. Bật **Chỉ hiệu ứng · SFX** trong cài
 | **#02 · Chị Vy nhận công trước phòng họp** | Phần phân tích của bạn vừa được người khác nhận công. Cả phòng đang nghe. |
 | **#03 · Lương đóng băng, KPI vẫn chạy** | Quản lý nhắc lại chuyện ngân sách, trong khi phạm vi công việc của bạn đã tăng. |
 
-- **Bắt bài.** Sau lượt mở màn, đối thủ bắt theo kiểu lá bạn vừa đánh. Lặp kiểu bị trừ 22 điểm khỏi hiệu ứng của lá trên mỗi chỉ số. Đổi kiểu để mở đường phản đòn. Bản xem trước hiển thị điểm sẽ đổi trước khi bạn tung lá.
+- **Vào biên bản.** Từ hiệp hai, mỗi hồ sơ soi một chỉ số. Kẹp tối đa một bằng chứng mỗi trận vào lá đáp đã chọn. Mọi khách có Ghi chú đối chiếu. Bí Kíp mở thêm bằng chứng cho các trận tiếp theo.
+- **Bắt bài.** Trong cả hai luật mới, đối thủ bắt theo kiểu lá bạn vừa đánh. Lặp kiểu bị trừ 22 điểm vào hiệu ứng của lá trên mỗi chỉ số. Chọn **Chơi Bắt bài** ở màn mở trận để chơi phiên bản dùng cho thử thách.
 - **Chốt trận.** Một chỉ số chạm 0 sẽ kết thúc ván. Khi cả ba đạt ít nhất 70, bạn nhận dấu **Cao thủ đàm phán**. Hoàn thành hồ sơ để mở Bí Kíp và mẫu câu liên quan, có thể sao chép cho chat hoặc email.
-- **Thách đồng nghiệp.** Điểm giữ thế là chỉ số thấp nhất khi chốt ván. Link chia sẻ mở cùng hồ sơ với mốc đó. Ảnh xem trước của link có QR dẫn thẳng vào trận.
+- **Thách đồng nghiệp.** Trong luật Bắt bài, link chia sẻ mở cùng hồ sơ với mốc là chỉ số thấp nhất ở cuối ván. Ảnh xem trước của link có QR dẫn thẳng vào trận.
 - **Luật gốc.** Chọn **Chơi theo luật gốc** ở màn mở trận để dùng cách tính điểm MVP. Phiên đã lưu tiếp tục theo bản luật lúc tạo, kể cả khi tải lại hoặc đổi ngôn ngữ.
 
 [Đọc quyết định cân bằng và giới hạn thiết bị đã kiểm tra](docs/evolution-decisions.md)
@@ -72,7 +73,7 @@ Next.js và OpenNext chạy giao diện và API trên Cloudflare Workers. Luật
 <summary><strong>Phiên chơi, API và lưu trữ</strong></summary>
 
 - Điều hướng trình duyệt tạo cookie khách HttpOnly trước khi chơi hoặc checkout. API client có thể nhận cookie bằng `POST /api/v1/matches` và gửi lại khi đánh bài hoặc dùng X-Quang. URL chơi giữ ID trận để cùng khách có thể tải lại hoặc chuyển ngôn ngữ. Slug hồ sơ dùng chung giữa hai ngôn ngữ.
-- `POST /api/v1/matches` nhận `ruleset` tùy chọn và mặc định `classic`. Trình duyệt mặc định tạo trận `pressure-v1`. Migration gán `classic` cho bản ghi cũ.
+- `POST /api/v1/matches` nhận `ruleset` tùy chọn và mặc định `classic`. Trình duyệt mặc định tạo trận `evidence-v1`. Migration `0002_match_evidence.sql` thêm cột nullable lưu bằng chứng được cấp và lượt đã nộp. `POST /api/v1/matches/[id]/turn` nhận `evidenceId` tùy chọn cùng lá đáp.
 - Lượt trùng hoặc đã cũ trả `409 INVALID_TURN`. D1 kiểm tra chủ phiên, trạng thái và số hiệp trước khi ghi. Chốt trận và cấp Bí Kíp chạy trong cùng batch. Khi chơi lại, dấu mạnh hơn mới thay dấu đã lưu.
 - Ba chỉ số được kẹp trong 0–100. Khi nhiều chỉ số cùng chạm 0, thứ tự chọn dấu là Mục tiêu, Thiện cảm, Vị thế. Sau khi xét điều kiện Cao thủ đàm phán, cùng thứ tự áp dụng cho mức dưới 30. Các ván còn lại nhận dấu **Sống sót**.
 - KV cache danh sách hồ sơ trong năm phút. D1 giới hạn mười lượt tổng hợp giọng mỗi IP mỗi phút, kể cả khi gọi đồng thời. KV cache các cửa sổ đã hết lượt.
@@ -110,7 +111,7 @@ pnpm exec wrangler d1 execute DB --remote --file .audit/release-content-ordered.
 <details>
 <summary><strong>Giọng đọc, Gemini và bake Opus</strong></summary>
 
-Mặc định `LLM_PROVIDER=none` và `VOICE_PROVIDER=static_r2`. Để dùng giọng có sẵn trên R2 riêng tư, giữ `PUBLIC_R2_CDN_URL` trống. Route `/media/voice` phục vụ cùng origin và hỗ trợ byte range. Lượt tiếng Anh thiếu file giọng sẽ tiếp tục với SFX. Trình duyệt thiếu Ogg Opus cũng bỏ qua clip đó.
+Mặc định `LLM_PROVIDER=none` và `VOICE_PROVIDER=static_r2`. Để dùng giọng có sẵn trên R2 riêng tư, giữ `PUBLIC_R2_CDN_URL` trống. Route `/media/voice` phục vụ cùng origin và hỗ trợ byte range. Lượt VI hoặc EN thiếu clip giọng vẫn có chữ và SFX. Trình duyệt thiếu Ogg Opus bỏ qua clip đó.
 
 - Để bật Gemini, đặt `LLM_PROVIDER=gemini` và secret `GEMINI_API_KEY`. Adapter hiện dùng `gemini-3.5-flash-lite`. [Gemini model deprecations](https://ai.google.dev/gemini-api/docs/deprecations#gemini-2.5-flash-models)
 - Để tổng hợp giọng VI trực tiếp, đặt `VOICE_PROVIDER=zerotts` và `ZEROTTS_API_URL` thành URL đầy đủ của endpoint. `ZEROTTS_API_TOKEN` là bearer token tùy chọn. Adapter gửi `text`, `voice`, `audio_temperature`, `cfg_scale` và nhận WAV, Ogg/Opus hoặc MP3. Cache key do server tạo. [Upstream ZeroTTS](https://github.com/zeroweight-ai/ZeroTTS)
@@ -154,6 +155,6 @@ Dùng `--local` thay `--remote` để thử route media trong preview. Các clip
 
 ## English
 
-**Workplace Sparring Arena** is a bilingual, zero-typing office card game. Tap to preview a reply and flick to play it. From round two, **Read & react** punishes repeated approaches. Your lowest final meter becomes a score you can challenge a coworker to beat.
+**Workplace Sparring Arena** is a bilingual, zero-typing office card game. Tap to preview a reply and flick to play it. In **On the Record**, scrutiny hits one stat from round two. Clip one exhibit to a reply and preview the trade before you file it. Playbooks unlock more exhibits for the next match.
 
-Follow the commands under [Play locally](#chơi-thử), then open the [English lobby](http://localhost:3000/en). Pick **The 10:30 PM Slack ping** and play Tactical, Accommodating, Tactical to set an **81/100** target.
+Follow the commands under [Play locally](#chơi-thử), then open the [English lobby](http://localhost:3000/en). For a coworker challenge, pick **Read & react** in **The 10:30 PM Slack ping**. Tactical, Accommodating, Tactical sets an **81/100** target.

@@ -17,6 +17,7 @@ import { LocaleSwitcher } from "@/modules/shared/LocaleSwitcher";
 import { ThemeToggle } from "@/modules/shared/ThemeToggle";
 import { SiteHeader } from "@/modules/shared/SiteChrome";
 import { BossStage } from "./BossStage";
+import { EvidenceBrief, EvidencePanel } from "./EvidencePanel";
 import { FxCanvasEngine } from "./canvas/fx-canvas-engine";
 import { PressureNotice } from "./PressureNotice";
 import { ResultView } from "./ResultView";
@@ -32,6 +33,7 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
   const t = useTranslations("Arena");
   const l = useTranslations("Lobby");
   const p = useTranslations("Pressure");
+  const e = useTranslations("Evidence");
   const site = useTranslations("Site");
   const [token, setToken] = useState("");
   const [verificationAttempt, setVerificationAttempt] = useState(0);
@@ -43,12 +45,15 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
   const game = useArenaController(scenario, locale, {
     cast: (target, style) => fx.current?.cast(target, `--accent-${style}`),
     xray: () => fx.current?.xray(speech.current?.getBoundingClientRect()),
+    file: (target) => fx.current?.file(target ?? speech.current?.getBoundingClientRect()),
   }, resumed, ruleset);
   const active = game.state.status === "active" ? game.state : null;
   const readStyle = active?.match.turn.readStyle;
+  const hearing = active?.match.turn.hearing;
   const stats = active?.match.stats ?? (game.state.status === "completed" ? game.state.result.stats : undefined);
   const round = active ? active.match.turn.turnIndex + 1 : game.journal.length;
   const shake = active?.match.turn.npc.shouldShake;
+  const handLocked = !game.interactive || game.busy || game.error === "INVALID_TURN";
 
   useEffect(() => {
     if (!canvas.current) return;
@@ -83,7 +88,7 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
             <p className="text-sm leading-relaxed">{scenario.subtitle}</p>
             <Button asChild variant="outline"><Link href="/">{site("back")}</Link></Button>
           </div>
-          {stats && <SurvivalMeters stats={stats} risk={game.selected?.risk} delta={game.delta} round={round} vertical />}
+          {active && stats && <SurvivalMeters stats={stats} risk={game.risk} delta={game.delta} round={round} vertical />}
         </aside>
         <div className="grid min-w-0 content-start gap-3">
           <ArenaChrome round={round} active={!!active} thought={active?.thought ?? null} busy={game.busy} toggleXray={game.toggleXray} />
@@ -97,25 +102,30 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
             <Badge className="bg-primary text-primary-foreground">{t("intro")}</Badge>
             <h1 className="text-xl font-black">{scenario.title}</h1>
             <p className="text-sm leading-relaxed">{scenario.subtitle}</p>
+            {ruleset === "evidence-v1" && <EvidenceBrief />}
             {ruleset === "pressure-v1" && <div className="rounded-xl border-[2.5px] border-brutal bg-background p-3">
               <h2 className="dossier-label">{target === undefined ? p("title") : p("target", { score: target })}</h2>
               <p className="mt-1 text-sm leading-snug">{p("intro", { penalty: repeatPenalty })}</p>
             </div>}
             {siteKey && <Turnstile key={verificationAttempt} siteKey={siteKey} onToken={setToken} />}
-            <Button disabled={game.busy || (!!siteKey && !token)} onClick={start}>
+            <Button disabled={!game.interactive || game.busy || (!!siteKey && !token)} onClick={start}>
               <Zap size={19} />{game.busy ? t("starting") : t("start")}
             </Button>
-            {target === undefined && <Link className="flex min-h-11 items-center justify-center text-sm font-extrabold underline underline-offset-4"
-              href={ruleset === "classic" ? `/play/${scenario.slug}` : `/play/${scenario.slug}?rules=classic`}>
-              {p(ruleset === "classic" ? "newRules" : "classic")}
-            </Link>}
+            {target === undefined && <div className="flex flex-wrap justify-center gap-x-4 text-xs font-extrabold underline underline-offset-4">
+              {ruleset !== "classic" && <Link className="flex min-h-11 items-center" href={`/play/${scenario.slug}?rules=classic`}>{p("classic")}</Link>}
+              {ruleset !== "pressure-v1" && <Link className="flex min-h-11 items-center" href={`/play/${scenario.slug}?rules=pressure-v1`}>{p("newRules")}</Link>}
+              {ruleset !== "evidence-v1" && <Link className="flex min-h-11 items-center" href={`/play/${scenario.slug}`}>{e("title")}</Link>}
+            </div>}
           </section>}
           {active && <>
-            <SurvivalMeters stats={active.match.stats} risk={game.selected?.risk} delta={game.delta} round={round} />
+            <div className="min-[1000px]:hidden"><SurvivalMeters stats={active.match.stats} risk={game.risk} delta={game.delta} round={round} /></div>
             <BossStage npc={active.match.turn.npc} scenario={scenario} thought={active.thought} speechRef={speech} />
-            {round === 1 && <p className="px-1 text-xs leading-relaxed">{active.match.introNarration}</p>}
-            {readStyle && <PressureNotice readStyle={readStyle} category={scenario.category} turnIndex={active.match.turn.turnIndex} />}
-            <TacticalHand readStyle={readStyle} cards={active.match.turn.cards} selected={game.selected} busy={game.busy || game.error === "INVALID_TURN"} preview={game.preview} cast={game.cast} />
+            {round === 1 && active.match.ruleset !== "evidence-v1" && <p className="px-1 text-xs leading-relaxed">{active.match.introNarration}</p>}
+            {readStyle && (hearing
+              ? <EvidencePanel hearing={hearing} readStyle={readStyle} armed={game.armed} busy={handLocked} toggle={game.toggleEvidence} />
+              : <PressureNotice readStyle={readStyle} category={scenario.category} turnIndex={active.match.turn.turnIndex} />)}
+            <TacticalHand readStyle={readStyle} cards={active.match.turn.cards} selected={game.selected} armed={game.armed}
+              forecast={game.forecast} busy={handLocked} preview={game.preview} cast={game.cast} />
           </>}
           {game.state.status === "completed" && <ResultView result={game.state.result} target={target} scenario={scenario} nextSlug={nextSlug} stampFx={stampFx} holoFx={holoFx} />}
         </div>
@@ -127,14 +137,11 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
               {game.journal.map((entry) => <li key={entry.index} className="rounded-xl border-2 border-brutal bg-background p-2">
                 <span className="dossier-label">{t("turn", { number: entry.index + 1 })}</span>
                 <p className="my-1 text-sm font-extrabold">{entry.title}</p>
+                {entry.evidenceId && <p className="my-1 text-xs font-bold">{e("journal", { name: e(entry.evidenceId) })}</p>}
                 {meters.map(({ key }) => <p key={key} className="flex justify-between gap-1 text-xs"><span>{t(key)}</span>
                   <span className="font-mono">{entry.stats[key] > 0 ? "+" : ""}{entry.stats[key]}</span></p>)}
               </li>)}
             </ol>
-          </section>
-          <section className="brutal-panel p-4">
-            <h2 className="dossier-label">{t("xrayStatus")}</h2>
-            <p className="mt-2 text-sm">{active?.thought !== null && active ? t("xrayActive") : t("xrayInactive")}</p>
           </section>
         </aside>
       </main>

@@ -24,6 +24,15 @@ const sounds = {
     { from: 480, to: 130, seconds: 0.16, type: "triangle", gain: 0.11, delay: 0.075 },
   ],
   card: [{ from: 410, to: 180, seconds: 0.085, type: "triangle", gain: 0.065 }],
+  clip: [{ from: 1150, to: 525, seconds: 0.055, type: "triangle", gain: 0.08 }],
+  hearing: [
+    { from: 172, to: 48, seconds: 0.18, type: "triangle", gain: 0.21 },
+    { from: 790, to: 310, seconds: 0.10, type: "square", gain: 0.043, delay: 0.06 },
+  ],
+  file: [
+    { from: 210, to: 53, seconds: 0.10, type: "triangle", gain: 0.23 },
+    { from: 1420, to: 420, seconds: 0.08, type: "triangle", gain: 0.10, delay: 0.035 },
+  ],
   cast: [{ from: 145, to: 580, seconds: 0.14, type: "triangle", gain: 0.10 }],
   success: [
     { from: 523, to: 523, seconds: 0.18, type: "sine", gain: 0.11 },

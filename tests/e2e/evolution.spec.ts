@@ -20,7 +20,7 @@ async function checkLayout(page: Page) {
 test("pressure forecasts match the committed score across reload, locale and replay", async ({ page, isMobile }, info) => {
   const errors: string[] = [];
   page.on("pageerror", ({ message }) => errors.push(message));
-  await page.goto("/vi/play/late-night-ping");
+  await page.goto("/vi/play/late-night-ping?rules=pressure-v1");
   const html = page.locator("html");
   await expect(html).toHaveClass("light");
   await press(page.getByRole("button", { name: "Đổi giao diện", exact: true }), isMobile);
@@ -57,7 +57,7 @@ test("pressure forecasts match the committed score across reload, locale and rep
   await checkLayout(page);
   await press(page.getByRole("link", { name: "Replay this case" }), isMobile);
   await expect(page.getByRole("button", { name: "Start match" })).toBeVisible();
-  await expect(page).toHaveURL(/\/en\/play\/late-night-ping$/);
+  await expect(page).toHaveURL(/\/en\/play\/late-night-ping\?rules=pressure-v1$/);
   expect(errors).toEqual([]);
 });
 
@@ -69,7 +69,7 @@ test("a shared target opens a new match and compares the recipient's play", asyn
       writeText: async (text: string) => { document.documentElement.dataset.copiedLink = text; },
     }) });
   });
-  await page.goto("/en/play/late-night-ping");
+  await page.goto("/en/play/late-night-ping?rules=pressure-v1");
   await press(page.getByRole("button", { name: "Start match" }), isMobile);
   for (const style of ["tactical", "soft", "tactical"] as const) await play(page, style, "Play card", isMobile);
   await press(page.getByRole("button", { name: "Challenge a coworker" }), isMobile);
@@ -95,6 +95,7 @@ test("a shared target opens a new match and compares the recipient's play", asyn
     await expect(recipient).toHaveURL(/\/vi\/play\/late-night-ping\?challenge=pressure-v1\.81$/);
     await press(recipient.getByRole("button", { name: "Bắt đầu", exact: true }), isMobile);
     await play(recipient, "tactical", "Tung chiêu", isMobile);
+    await expect(recipient.getByText("Hiệp 2/3", { exact: true }).first()).toBeVisible();
     await recipient.reload();
     await expect(recipient.locator("html")).toHaveClass("light");
     await checkLayout(recipient);

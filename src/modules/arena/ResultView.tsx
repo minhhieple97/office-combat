@@ -22,11 +22,14 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
 }) {
   const t = useTranslations("Arena");
   const p = useTranslations("Pressure");
+  const e = useTranslations("Evidence");
   const locale = useLocale();
   const stamp = useRef<HTMLDivElement>(null);
   const status = t(result.endingStampCode);
-  const { loot, challengeScore } = result;
-  const nextCase = nextSlug ? `/play/${nextSlug}${challengeScore === undefined ? "?rules=classic" : ""}` : "/";
+  const { loot, challengeScore, evidence } = result;
+  const rulesQuery = evidence ? "" : challengeScore === undefined ? "?rules=classic" : "?rules=pressure-v1";
+  const nextCase = nextSlug ? `/play/${nextSlug}${rulesQuery}` : "/";
+  const retryQuery = target === undefined ? rulesQuery : challengeQuery(target);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -47,11 +50,18 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
       </section>
       <SurvivalMeters stats={result.stats} round={3} />
       {challengeScore !== undefined && <PressureResult score={challengeScore} target={target} result={result} scenario={scenario} />}
+      {evidence && <section aria-label={e("debrief")} className="brutal-panel border-s-[6px] border-s-primary p-3">
+        <p className="dossier-label">{p("score")}</p>
+        <p className="font-mono text-2xl font-extrabold">{e("score", { score: evidence.score })}</p>
+        <p className="mt-1 text-sm">{evidence.filed
+          ? e("receipt", { name: e(evidence.filed.id), round: evidence.filed.turnIndex + 1 })
+          : e("unused")}</p>
+      </section>}
       <LootPanel loot={loot} holoFx={holoFx} />
       <TemplatePanel loot={loot} />
       <div className="grid grid-cols-2 gap-3">
-        {challengeScore === undefined ? <ShareResultButton result={result} scenario={scenario} /> :
-          <Button asChild variant="outline" className="px-2"><a href={`/${locale}/play/${scenario.slug}${target === undefined ? "" : challengeQuery(target)}`}>
+        {challengeScore === undefined && !evidence ? <ShareResultButton result={result} scenario={scenario} /> :
+          <Button asChild variant="outline" className="px-2"><a href={`/${locale}/play/${scenario.slug}${retryQuery}`}>
             <RotateCcw aria-hidden size={16} className="shrink-0" />{p("retry")}
           </a></Button>}
         <Button asChild><Link href={nextCase}>{t("next")}<ArrowRight size={18} /></Link></Button>

@@ -133,6 +133,31 @@ body {
   to { transform: translateY(0); opacity: 1; }
 }
 
+.evidence-brief {
+  background: repeating-linear-gradient(-45deg, transparent 0 8px, color-mix(in srgb, var(--primary) 16%, transparent) 8px 10px), var(--card);
+  border-inline-start: 7px solid var(--primary);
+}
+.evidence-icon {
+  position: relative;
+  display: grid;
+  width: 42px;
+  height: 46px;
+  place-items: center;
+  transform: rotate(-6deg);
+  border: 2px solid var(--border-brutal);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-brutal);
+}
+.evidence-icon svg:last-child { position: absolute; right: -8px; top: -5px; transform: rotate(15deg); }
+.evidence-panel { animation: pressure-enter 180ms ease-out both; }
+.evidence-option { border-style: dashed; }
+.evidence-option[aria-pressed="true"] { border-style: solid; }
+.evidence-clip { transform: rotate(-13deg); animation: evidence-clip 130ms ease-out both; }
+@keyframes evidence-clip {
+  from { opacity: 0; transform: translateY(-7px) rotate(12deg); }
+}
+
 .arena-preview { background: var(--xray-surface); color: var(--paper); }
 .arena-shake { animation: arena-shake 150ms ease-out both; }
 @keyframes arena-shake {

@@ -1,9 +1,13 @@
 import type { ActiveMatch, EndingStamp, MatchSession } from '../entities/match.entity';
+import type { EvidenceId } from '../entities/evidence.entity';
 import type { Card, CardStyle, Scenario, ScenarioTurn, TriggerStyle } from '../entities/scenario.entity';
 import { DomainError, InvalidTurnError } from '../errors/domain-errors';
 import { applyDelta, type SurvivalStats } from '../value-objects/survival-stats.vo';
 import { pressureDelta } from './pressure-rules';
 import { CardShuffler } from './card-shuffler';
+import { evidenceHearing, evidenceTrade } from './evidence-rules';
+
+type TurnContext = Pick<MatchSession, 'ruleset' | 'currentTurnIndex' | 'history' | 'stats' | 'evidence'>;
 
 export class ArenaStateMachine {
   static cardForTurn(scenario: Scenario, match: ActiveMatch, cardId: string): Card {
@@ -37,10 +41,28 @@ export class ArenaStateMachine {
     return style === 'initial' ? null : style;
   }
 
-  static play(scenario: Scenario, match: ActiveMatch, card: Card, now: number): MatchSession {
-    const stats = applyDelta(match.stats, pressureDelta(card, this.readStyle(scenario, match)));
+  static project(scenario: Scenario, match: TurnContext, card: Card, evidenceId?: EvidenceId): SurvivalStats {
+    const delta = pressureDelta(card, this.readStyle(scenario, match));
+    const hearing = evidenceHearing(scenario.category, match.evidence, match.currentTurnIndex);
+    if (!hearing) return applyDelta(match.stats, delta);
+    const { focus, penalty } = hearing;
+    const trade = evidenceId ? evidenceTrade(evidenceId, focus) : { goal: 0, rapport: 0, boundary: 0 };
+    const combined = { goal: delta.goal + trade.goal, rapport: delta.rapport + trade.rapport, boundary: delta.boundary + trade.boundary };
+    combined[focus] -= penalty;
+    return applyDelta(match.stats, combined);
+  }
+
+  static play(scenario: Scenario, match: ActiveMatch, card: Card, now: number, evidenceId?: EvidenceId): MatchSession {
+    let { evidence } = match;
+    if (evidenceId) {
+      if (!evidence || match.currentTurnIndex === 0 || evidence.filed || !evidence.available.includes(evidenceId)) {
+        throw new InvalidTurnError();
+      }
+      evidence = { ...evidence, filed: { id: evidenceId, turnIndex: match.currentTurnIndex } };
+    }
+    const stats = this.project(scenario, match, card, evidenceId);
     const currentTurnIndex = match.currentTurnIndex + 1;
-    const next = { ...match, stats, currentTurnIndex, history: [...match.history, card.id] };
+    const next = { ...match, stats, currentTurnIndex, evidence, history: [...match.history, card.id] };
     if (isKnockedOut(stats) || !scenario.cards.some((candidate) => candidate.turnIndex === currentTurnIndex)) {
       return { ...next, status: 'completed', endingStampCode: selectEndingStamp(stats), completedAt: now };
     }

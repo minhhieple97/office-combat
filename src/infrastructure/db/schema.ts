@@ -94,6 +94,7 @@ export const matchSessions = sqliteTable("match_sessions", {
   scenarioId: text("scenario_id").notNull().references(() => scenarios.id),
   locale: text("locale", { enum: locales }).notNull().default("vi"),
   ruleset: text("ruleset", { enum: arenaRulesets }).notNull().default("classic"),
+  evidenceJson: text("evidence_json"),
   currentTurnIndex: integer("current_turn_index").notNull().default(0),
   goalScore: integer("goal_score").notNull(),
   rapportScore: integer("rapport_score").notNull(),

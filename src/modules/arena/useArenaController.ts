@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { CompletedMatchResult, MatchJournalEntry, PlayCardResult, ResumedMatch, StartMatchResult, TurnView } from "@/application/dtos/match.dto";
 import type { ArenaRuleset } from "@/domain/entities/match.entity";
+import type { EvidenceId } from "@/domain/entities/evidence.entity";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import type { Locale } from "@/domain/value-objects/locale.vo";
-import { statChange, type SurvivalStats } from "@/domain/value-objects/survival-stats.vo";
+import { impactRisk, statChange, type SurvivalStats } from "@/domain/value-objects/survival-stats.vo";
 import { api, ApiError, jsonPost } from "@/modules/shared/api-client";
 import { soundManager } from "./audio/sound-manager";
 
@@ -18,6 +19,7 @@ type Match = { status: "active"; match: StartMatchResult; thought: string | null
 export interface ArenaEffects {
   cast: (target: DOMRectReadOnly, style: Card["style"]) => void;
   xray: () => void;
+  file: (target?: DOMRectReadOnly) => void;
 }
 
 function errorCode(error: unknown) {
@@ -27,17 +29,22 @@ function errorCode(error: unknown) {
 export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx: ArenaEffects, resumed: ResumedMatch | null, ruleset: ArenaRuleset) {
   const [state, setState] = useState<Match>(resumed?.status === "active" ? { ...resumed, thought: null } : resumed ?? { status: "ready" });
   const [selected, setSelected] = useState<Card | null>(null);
+  const [armed, setArmed] = useState<EvidenceId>();
   const [journal, setJournal] = useState<MatchJournalEntry[]>(resumed?.journal ?? []);
   const [delta, setDelta] = useState<Stats>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [interactive, setInteractive] = useState(false);
   const locked = useRef(false);
   const committed = useRef<string | null>(null);
   const lifetime = useRef<AbortController | null>(null);
+  const attachedImpact = armed && selected?.attachedImpacts?.[armed];
+  const forecast = attachedImpact || selected?.impact;
 
   useEffect(() => {
     const scope = new AbortController();
     lifetime.current = scope;
+    setInteractive(true);
     return () => { scope.abort(); soundManager.stopVoice(); };
   }, []);
 
@@ -85,6 +92,13 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
     soundManager.playVoice(card.audioUrl);
   }
 
+  function toggleEvidence(id: EvidenceId) {
+    if (locked.current || state.status !== "active" || !state.match.turn.hearing?.options.some((item) => item.id === id)) return;
+    soundManager.unlock();
+    soundManager.playSfx("clip");
+    setArmed((prior) => prior === id ? undefined : id);
+  }
+
   function cast(card: Card, target: DOMRectReadOnly) {
     if (state.status !== "active") return false;
     const { matchId, turn, stats } = state.match;
@@ -92,9 +106,10 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
     if (committed.current === key || !turn.cards.some(({ id }) => id === card.id)) return false;
     return doAction(async (signal) => {
       fx.cast(target, card.style);
+      soundManager.stopVoice();
       soundManager.playSfx("cast");
       const result = await api<PlayCardResult>(`matches/${matchId}/turn`, {
-        ...jsonPost({ cardId: card.id, turnIndex: turn.turnIndex, locale }), signal,
+        ...jsonPost({ cardId: card.id, turnIndex: turn.turnIndex, locale, evidenceId: armed }), signal,
       });
       if (signal.aborted) return;
 
@@ -102,16 +117,25 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
       const next = result.stats;
       const change = statChange(stats, next);
       setDelta(change);
-      setJournal((entries) => [...entries, { index: turn.turnIndex, title: card.shortTitle, stats: change }]);
+      setJournal((entries) => [...entries, { index: turn.turnIndex, title: card.shortTitle, stats: change, evidenceId: armed }]);
       setSelected(null);
+      setArmed(undefined);
+      if (armed) {
+        fx.file(target);
+        soundManager.playSfx("file");
+      }
       if (result.status === "completed") {
-        soundManager.stopVoice();
         setState({ status: "completed", result });
       } else {
         setState({ status: "active", match: { ...state.match, stats: next, turn: result.turn }, thought: null });
-        soundManager.playSfx(result.turn.readStyle && turn.turnIndex === 0
-          ? "pressure"
-          : result.turn.npc.sfxTrigger ?? (card.style === "tactical" ? "success" : "fail"));
+        if (result.turn.hearing && turn.turnIndex === 0) {
+          fx.file();
+          soundManager.playSfx("hearing");
+        } else if (!armed) {
+          soundManager.playSfx(result.turn.readStyle && turn.turnIndex === 0
+            ? "pressure"
+            : result.turn.npc.sfxTrigger ?? (card.style === "tactical" ? "success" : "fail"));
+        }
         soundManager.playVoice(result.turn.npc.audioUrl);
       }
     });
@@ -136,5 +160,8 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
     });
   }
 
-  return { state, selected, journal, delta, busy, error, start, preview, cast, toggleXray };
+  return {
+    state, selected, journal, delta, busy, interactive, error, start, preview, cast, toggleXray, armed, toggleEvidence,
+    forecast, risk: attachedImpact ? impactRisk(attachedImpact) : selected?.risk,
+  };
 }

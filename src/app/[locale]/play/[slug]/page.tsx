@@ -24,7 +24,8 @@ export default async function Page({ params, searchParams }: {
   const owner = matchId.success ? await currentGuest() : undefined;
   const resumed = matchId.success && owner ? await resumeMatch.execute(matchId.data, scenario.id, owner, input.locale) : null;
   const target = readChallengeTarget(query.challenge);
-  const ruleset = query.rules === "classic" && target === undefined ? "classic" : "pressure-v1";
-  return <ArenaClientView key={`${input.locale}:${slug}:${ruleset}:${target}`} ruleset={ruleset} target={target} scenario={scenario} locale={input.locale}
+  const ruleset = target !== undefined || query.rules === "pressure-v1" ? "pressure-v1"
+    : query.rules === "classic" ? "classic" : "evidence-v1";
+  return <ArenaClientView key={`${input.locale}:${slug}:${ruleset}:${target}:${matchId.data ?? ""}`} ruleset={ruleset} target={target} scenario={scenario} locale={input.locale}
     siteKey={turnstileSiteKey} nextSlug={scenarios[index + 1]?.slug} resumed={resumed} unavailable={!!query.match && !resumed} />;
 }

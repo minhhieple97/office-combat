@@ -9,7 +9,7 @@ import { InMemoryMatchRepository } from '@/infrastructure/repositories/memory/in
 import { InMemoryScenarioRepository } from '@/infrastructure/repositories/memory/in-memory-scenario.repository';
 import { makeMatch, makeScenario, otherOwner, ownerKey } from './scenario.fixture';
 
-function setup({ premium = false, accessible = false, verified = true } = {}) {
+function setup({ premium = false, accessible = false, verified = true, earnedPlaybook = false } = {}) {
   const scenario = makeScenario({
     isPremium: premium,
     introAudioKey: premium ? null : 'voices/vi/late-night-ping/intro.opus',
@@ -21,7 +21,11 @@ function setup({ premium = false, accessible = false, verified = true } = {}) {
   const turnstile = { verify: vi.fn(async () => verified) };
   return {
     scenario, scenarios, matches, payments, turnstile,
-    start: new StartMatchUseCase(scenarios, matches, turnstile, payments, audioUrl),
+    start: new StartMatchUseCase(scenarios, matches, turnstile, payments, audioUrl, {
+      listLoot: async (ownerKey) => earnedPlaybook ? [{
+        ownerKey, scenarioId: 'late-night-ping', bestStampCode: 'SURVIVOR', unlockedAt: 100,
+      }] : [],
+    }),
     play: new PlayCardUseCase(scenarios, matches, audioUrl),
     xray: new RevealXrayUseCase(scenarios, matches),
   };
@@ -197,5 +201,32 @@ it('shows zero movement for a capped stat on a pressure turn', async () => {
   await matches.create(match);
   await expect(play.execute({ id: match.id, ownerKey, cardId: 'card-0-tactical', turnIndex: 0 })).resolves.toMatchObject({
     turn: { cards: expect.arrayContaining([expect.objectContaining({ style: 'hard', impact: { goal: 0, rapport: -17, boundary: 15 }, risk: { goal: 0, rapport: 2, boundary: 2 } })]) },
+  });
+});
+
+it('forecasts an attached move and reconstructs its settled journal', async () => {
+  const { start, play, matches, scenarios, scenario } = setup({ earnedPlaybook: true });
+  const { matchId: id, ruleset } = await start.execute({ scenarioId: scenario.id, locale: 'vi', ruleset: 'evidence-v1', ownerKey });
+  expect(ruleset).toBe('evidence-v1');
+  const move = { id, ownerKey } as const;
+  const next = await play.execute({ ...move, turnIndex: 0, cardId: 'card-0-tactical' });
+  expect(next).toMatchObject({ turn: {
+    hearing: { focus: 'boundary', options: [{ id: 'notes' }, { id: 'timestamp' }] },
+    cards: expect.arrayContaining([expect.objectContaining({
+      style: 'soft', impact: { goal: 17, rapport: 12, boundary: 2 },
+      attachedImpacts: {
+        notes: { goal: 14, rapport: 12, boundary: 11 },
+        timestamp: { goal: 17, rapport: 8, boundary: 26 },
+      },
+    })]),
+  } });
+  await play.execute({ ...move, turnIndex: 1, cardId: 'card-1-soft', evidenceId: 'notes' });
+  const resume = new ResumeMatchUseCase(scenarios, matches, () => null);
+  expect(await resume.execute(id, scenario.id, ownerKey, 'vi')).toMatchObject({
+    match: { stats: { goal: 74, rapport: 72, boundary: 71 }, turn: { hearing: { filed: { id: 'notes', turnIndex: 1 } } } },
+    journal: [{ index: 0 }, { index: 1, evidenceId: 'notes', stats: { goal: 14, rapport: 12, boundary: 11 } }],
+  });
+  await expect(play.execute({ ...move, turnIndex: 2, cardId: 'card-2-tactical' })).resolves.toMatchObject({
+    evidence: { score: 68, filed: { id: 'notes', turnIndex: 1 } },
   });
 });

@@ -23,3 +23,8 @@ export function applyDelta(stats: SurvivalStats, delta: SurvivalStats): Survival
 export function statChange(before: SurvivalStats, after: SurvivalStats): SurvivalStats {
   return { goal: after.goal - before.goal, rapport: after.rapport - before.rapport, boundary: after.boundary - before.boundary };
 }
+
+export function impactRisk({ goal, rapport, boundary }: SurvivalStats): SurvivalStats {
+  const magnitude = (value: number) => Math.abs(value) >= 15 ? 2 : Number(value !== 0);
+  return { goal: magnitude(goal), rapport: magnitude(rapport), boundary: magnitude(boundary) };
+}

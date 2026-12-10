@@ -1,33 +1,9 @@
 import { createHmac } from "node:crypto";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { flick } from "./flick";
 
 async function noOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 375);
-}
-
-async function flick(page: Page, card: Locator, touch: boolean) {
-  await card.scrollIntoViewIfNeeded();
-  const box = await card.boundingBox();
-  if (!box) throw new Error("Could not locate the battle card");
-  const x = Math.round(box.x + box.width / 2);
-  const y = Math.round(box.y + box.height / 2);
-  if (!touch) {
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y - 85, { steps: 5 });
-    await page.mouse.up();
-    return;
-  }
-  const session = await page.context().newCDPSession(page);
-  try {
-    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    for (const distance of [10, 35, 65, 85]) {
-      await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - distance }] });
-    }
-    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  } finally {
-    await session.detach();
-  }
 }
 
 test("play three turns, reveal a thought, copy a reply and reopen durable loot", async ({ page, context, browserName }, info) => {
@@ -75,6 +51,7 @@ test("play three turns, reveal a thought, copy a reply and reopen durable loot",
     card = page.locator('button[data-style="tactical"]');
     await card.click();
     const cast = page.getByRole("button", { name: "Tung chiêu", exact: true });
+    await expect(cast).toBeEnabled();
     await cast.evaluate((button) => { if (button instanceof HTMLButtonElement) { button.click(); button.click(); } });
     if (round === 2) await expect(page.getByText("Hiệp 3/3", { exact: true }).first()).toBeVisible();
   }
@@ -226,10 +203,17 @@ test("voice-free EN and an unavailable Opus codec leave combat usable at short v
   expect(media).toEqual([]);
   await page.getByRole("link", { name: "Tiếng Việt" }).click();
   await expect(page.getByText("Hiệp 2/3", { exact: true }).first()).toBeVisible();
-  await page.locator('button[data-style="tactical"]').press("Enter");
-  await expect(page.locator("html")).toHaveAttribute("data-opus-checked", "true");
+  // Supply an Opus URL at the API boundary. The unsupported browser should never fetch it.
+  await page.route("**/api/v1/matches/*/turn", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.data.turn.npc.audioUrl = "/media/voice?key=voices/vi/late-night-ping/t3-npc-tactical.opus";
+    await route.fulfill({ response, json: body });
+  }, { times: 1 });
+  await page.locator('button[data-style="soft"]').press("Enter");
   await page.getByRole("button", { name: "Tung chiêu", exact: true }).press("Enter");
   await expect(page.getByText("Hiệp 3/3", { exact: true }).first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-opus-checked", "true");
   expect(media).toEqual([]);
   await expect(page.locator("input, textarea")).toHaveCount(0);
   await noOverflow(page);

@@ -1,6 +1,7 @@
 import { and, desc, eq, isNotNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { evidenceIds, type EvidenceState } from '@/domain/entities/evidence.entity';
 import { endingStamps, type ActiveMatch, type MatchOwnerKey, type MatchSession } from '@/domain/entities/match.entity';
 import type { IProgressRepository } from '@/domain/ports/progress.repository.port';
 import type { IMatchRepository } from '@/domain/ports/match.repository.port';
@@ -9,6 +10,14 @@ import { matchSessions, userUnlockedLoots } from '@/infrastructure/db/schema';
 
 const historySchema = z.array(z.string());
 const endingStampSchema = z.enum(endingStamps);
+const evidenceSchema = z.object({
+  available: z.array(z.enum(evidenceIds)),
+  filed: z.object({ id: z.enum(evidenceIds), turnIndex: z.number().int() }).nullable(),
+});
+
+function readEvidence(json: string | null): EvidenceState | null {
+  return json === null ? null : evidenceSchema.parse(JSON.parse(json));
+}
 
 function toMatch(row: typeof matchSessions.$inferSelect, ownerKey: MatchOwnerKey): MatchSession {
   const history: unknown = JSON.parse(row.historyJson);
@@ -18,6 +27,7 @@ function toMatch(row: typeof matchSessions.$inferSelect, ownerKey: MatchOwnerKey
     scenarioId: row.scenarioId,
     locale: row.locale,
     ruleset: row.ruleset,
+    evidence: readEvidence(row.evidenceJson),
     currentTurnIndex: row.currentTurnIndex,
     stats: { goal: row.goalScore, rapport: row.rapportScore, boundary: row.boundaryScore },
     history: historySchema.parse(history),
@@ -78,6 +88,7 @@ export class D1MatchRepository implements IMatchRepository, IProgressRepository 
       scenarioId: match.scenarioId,
       locale: match.locale,
       ruleset: match.ruleset,
+      evidenceJson: match.evidence && JSON.stringify(match.evidence),
       currentTurnIndex: match.currentTurnIndex,
       goalScore: match.stats.goal,
       rapportScore: match.stats.rapport,
@@ -96,6 +107,7 @@ export class D1MatchRepository implements IMatchRepository, IProgressRepository 
       rapportScore: next.stats.rapport,
       boundaryScore: next.stats.boundary,
       historyJson: JSON.stringify(next.history),
+      evidenceJson: next.evidence && JSON.stringify(next.evidence),
       status: next.status,
       endingStampCode: next.endingStampCode,
       completedAt: next.completedAt,

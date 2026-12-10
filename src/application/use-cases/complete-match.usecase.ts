@@ -12,6 +12,7 @@ export class CompleteMatchUseCase {
       endingStampCode: match.endingStampCode,
       loot,
       ...(match.ruleset === 'pressure-v1' && { challengeScore: challengeScore(match.stats) }),
+      ...(match.evidence && { evidence: { score: challengeScore(match.stats), filed: match.evidence.filed } }),
     };
   }
 }

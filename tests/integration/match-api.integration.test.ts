@@ -15,12 +15,12 @@ const playableTurn = z.looseObject({
 const startResult = z.looseObject({
   matchId: z.string(),
   introNarration: z.string(),
-  introAudioUrl: z.string(),
+  introAudioUrl: z.string().nullable(),
   turn: playableTurn,
 });
 const nextResult = z.looseObject({ turn: playableTurn });
 
-function cardId(turn: z.infer<typeof playableTurn>, style: string) {
+function cardId(turn: { cards: readonly { style: string; id: string }[] }, style: string) {
   const card = turn.cards.find((entry) => entry.style === style);
   if (!card) throw new Error(`The hand omitted the ${style} card.`);
   return card.id;
@@ -29,14 +29,15 @@ function cardId(turn: z.infer<typeof playableTurn>, style: string) {
 function matchActions(id: string, guestCookie: string) {
   const params = Promise.resolve({ id });
   return {
-    play: (playedCard: string, turnIndex: number, cookie = guestCookie) =>
-      playCard(post(`/api/v1/matches/${id}/turn`, { cardId: playedCard, turnIndex }, { cookie }), { params }),
+    play: (playedCard: string, turnIndex: number, cookie = guestCookie, evidenceId?: string) =>
+      playCard(post(`/api/v1/matches/${id}/turn`, { cardId: playedCard, turnIndex, evidenceId }, { cookie }), { params }),
     xray: (turnIndex: number, cookie = guestCookie) =>
       revealXray(post(`/api/v1/matches/${id}/xray`, { turnIndex }, { cookie }), { params }),
   };
 }
 
 test("only the guest owner can reveal the current thought and complete an idempotent three-round match", async () => {
+  await env.MEDIA_BUCKET.put("voices/vi/late-night-ping/intro.opus", new Uint8Array([1, 2, 3]));
   const { response, cookie } = await openGuestMatch();
   expect(response.headers.get("set-cookie")).toMatch(/HttpOnly; SameSite=Lax.*; Secure/);
   const start = await data(response, startResult);
@@ -111,6 +112,66 @@ test("only the guest owner can reveal the current thought and complete an idempo
   expect(await (await collection(intruder.cookie)).json()).toEqual({
     ok: true, data: { cards: [], stamps: [], hasPro: false },
   });
+});
+
+test("an evidence turn fences concurrent submits, rejects strangers and rebuilds the English receipt", async () => {
+  const { response, cookie } = await openGuestMatch(undefined, { ruleset: "evidence-v1" });
+  const start = await data(response, startResult);
+  const game = matchActions(start.matchId, cookie);
+  const opening = cardId(start.turn, "tactical");
+  await expectError(await game.play(opening, 0, cookie, "notes"), 409, "INVALID_TURN");
+  const { turn } = await data(await game.play(opening, 0), nextResult);
+  const soft = cardId(turn, "soft");
+  const outsider = await openGuestMatch();
+  await expectError(await game.play(soft, 1, outsider.cookie, "notes"), 404, "MATCH_NOT_FOUND");
+  await expectError(await game.play(soft, 1, cookie, "timestamp"), 409, "INVALID_TURN");
+  await expectError(await game.play(soft, 1, cookie, "external"), 400, "INVALID_INPUT");
+
+  const writes = await Promise.all([game.play(soft, 1, cookie, "notes"), game.play(soft, 1, cookie, "notes")]);
+  expect(writes.map(({ status }) => status).sort()).toEqual([200, 409]);
+  const row = await env.DB.prepare(
+    "SELECT guest_token_hash, history_json, evidence_json FROM match_sessions WHERE id = ?",
+  ).bind(start.matchId).first();
+  expect(row).toMatchObject({
+    history_json: JSON.stringify([opening, soft]),
+    evidence_json: JSON.stringify({ available: ["notes"], filed: { id: "notes", turnIndex: 1 } }),
+  });
+  const hash = z.object({ guest_token_hash: z.string() }).parse(row).guest_token_hash;
+  const { resumeMatch } = await getContainer();
+  const resume = await resumeMatch.execute(start.matchId, "late-night-ping", `guest:${hash}`, "en");
+  expect(resume).toMatchObject({
+    status: "active",
+    match: { stats: { goal: 80, rapport: 71, boundary: 66 }, turn: { hearing: { options: [], filed: { id: "notes", turnIndex: 1 } } } },
+    journal: [{ index: 0 }, { index: 1, evidenceId: "notes", stats: { goal: 18, rapport: 12, boundary: 5 } }],
+  });
+  if (resume?.status !== "active") throw new Error("Could not resume committed turn.");
+  const final = cardId(resume.match.turn, "tactical");
+  await expectError(await game.play(final, 2, cookie, "notes"), 409, "INVALID_TURN");
+  expect(await (await game.play(final, 2)).json()).toMatchObject({
+    ok: true, data: { status: "completed", stats: { goal: 95, rapport: 81, boundary: 65 }, evidence: { score: 65, filed: { id: "notes", turnIndex: 1 } } },
+  });
+});
+
+test("new unlocks update the next match loadout only, and missing voice assets yield no URL in either locale", async () => {
+  const owner = await openGuestMatch(undefined, { ruleset: "evidence-v1" });
+  const first = await data(owner.response, startResult);
+  expect(first).toMatchObject({ introAudioUrl: null, turn: { npc: { audioUrl: null } } });
+  const firstGame = matchActions(first.matchId, owner.cookie);
+  const hard = cardId(first.turn, "hard");
+  const roundTwo = await data(await firstGame.play(hard, 0), nextResult);
+  expect(roundTwo.turn).toMatchObject({ hearing: { options: [{ id: "notes" }] } });
+  const lost = await firstGame.play(cardId(roundTwo.turn, "hard"), 1);
+  expect(await lost.json()).toMatchObject({ ok: true, data: { status: "completed", evidence: { score: 0, filed: null } } });
+
+  const replay = await openGuestMatch(owner.cookie, { ruleset: "evidence-v1", locale: "en" });
+  const start = await data(replay.response, startResult);
+  expect(start).toMatchObject({ introAudioUrl: null, turn: { npc: { audioUrl: null } } });
+  const game = matchActions(start.matchId, owner.cookie);
+  const next = await data(await game.play(cardId(start.turn, "tactical"), 0), nextResult);
+  expect(next.turn).toMatchObject({ hearing: { options: [{ id: "notes" }, { id: "timestamp" }] } });
+  await expectError(await game.play(cardId(next.turn, "hard"), 1, owner.cookie, "revision"), 409, "INVALID_TURN");
+  const row = await env.DB.prepare("SELECT evidence_json FROM match_sessions WHERE id = ?").bind(first.matchId).first();
+  expect(row?.evidence_json).toBe(JSON.stringify({ available: ["notes"], filed: null }));
 });
 
 test("competing cards keep the winning branch and completion keeps the best stamp for a returning guest", async () => {

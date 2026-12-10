@@ -1,6 +1,6 @@
 export type CastTint = "--accent-tactical" | "--accent-hard" | "--accent-soft";
 type Tint = CastTint | "--accent-xray" | "--primary";
-type Kind = "cast" | "xray" | "stamp" | "holo";
+type Kind = "cast" | "xray" | "stamp" | "holo" | "file";
 type Region = { x: number; y: number; w: number; h: number };
 type Particle = { vx: number; vy: number; angle: number; size: number };
 
@@ -18,6 +18,7 @@ const effects = {
   xray: { ms: 300, chips: 14, tint: "--accent-xray" },
   stamp: { ms: 480, chips: 32, tint: "--primary" },
   holo: { ms: 390, chips: 8, tint: "--accent-xray" },
+  file: { ms: 360, chips: 14, tint: "--accent-hard" },
 } as const;
 
 function makeParticle(): Particle {
@@ -47,6 +48,7 @@ export class FxCanvasEngine {
   xray(target?: DOMRectReadOnly) { this.trigger("xray", target); }
   stamp(target?: DOMRectReadOnly) { this.trigger("stamp", target); }
   holo(target?: DOMRectReadOnly) { this.trigger("holo", target); }
+  file(target?: DOMRectReadOnly) { this.trigger("file", target); }
 
   dispose() {
     this.resizeObserver.disconnect();
@@ -113,6 +115,15 @@ export class FxCanvasEngine {
       ctx.rect(x, y, w, h);
       ctx.clip();
       this.sweep(ctx, effect.kind, centerX, y, h);
+    } else if (effect.kind === "file") {
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(-0.10);
+      const spread = 1 + progress * 0.18;
+      ctx.scale(spread, spread);
+      ctx.strokeRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8);
+      ctx.strokeRect(-w / 2 + 9, -h / 2 + 9, w - 18, h - 18);
+      ctx.restore();
     } else {
       ctx.beginPath();
       ctx.arc(centerX, centerY, 8 + 95 * progress, 0, Math.PI * 2);

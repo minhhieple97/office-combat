@@ -1,9 +1,8 @@
 "use client";
 
-import { ArrowRight, Zap } from "lucide-react";
+import { ArrowRight, Paperclip, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import type { CollectionView } from "@/application/use-cases/get-collection.usecase";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -40,33 +39,26 @@ function CaseCard({ scenario, featured, hasPro }: { scenario: ScenarioSummary; f
   );
 }
 
-export function LobbyView({ scenarios, progress }: { scenarios: ScenarioSummary[]; progress: CollectionView }) {
+export function LobbyView({ scenarios, hasPro }: { scenarios: ScenarioSummary[]; hasPro: boolean }) {
   const t = useTranslations("Lobby");
+  const e = useTranslations("Evidence");
   const [filter, setFilter] = useState("all");
   const visible = scenarios.filter((scenario) => filter === "all" || filter === scenario.category);
   return (
     <>
-      <SiteHeader actions={<CheckoutDialog compact initiallyPaid={progress.hasPro} />} />
+      <SiteHeader actions={<CheckoutDialog compact initiallyPaid={hasPro} />} />
       <main className="app-frame screen-content">
-        <section className="brutal-panel border-t-[6px] border-t-primary p-4 sm:p-6">
+        <section className="evidence-brief brutal-panel grid gap-2 p-4 sm:p-6">
           <h1 className="text-[1.75rem] leading-snug font-black sm:text-4xl">{t("heading")}</h1>
-          <p className="mt-2 max-w-prose text-sm leading-relaxed">{t("brief")}</p>
-          <dl className="mt-4 grid grid-cols-3 gap-2">
-            {([{ key: "played", count: progress.cards.length, total: scenarios.length },
-              { key: "loot", count: progress.cards.length, total: scenarios.length },
-              { key: "stamps", count: progress.stamps.length, total: 5 }] as const).map(({ key, count, total }) => (
-              <div className="rounded-xl border-2 border-brutal bg-background p-2" key={key}>
-                <dt className="dossier-label">{t(key)}</dt><dd className="mt-1 font-mono font-extrabold">{t("count", { count, total })}</dd>
-              </div>
-            ))}
-          </dl>
+          <p className="flex items-center gap-2 font-black"><Paperclip size={20} aria-hidden />{e("title")}</p>
+          <p className="max-w-prose text-sm leading-snug">{e("brief")}</p>
         </section>
         <Tabs value={filter} onValueChange={setFilter} className="mt-5">
           <TabsList aria-label={t("dossiers")} className="mb-4 grid grid-cols-4 gap-1.5 sm:flex sm:gap-2">
             {filters.map((key) => <TabsTrigger className="min-w-0 px-1 text-[.63rem] tracking-normal sm:px-3 sm:text-xs" key={key} value={key}>{t(key, { count: scenarios.length })}</TabsTrigger>)}
           </TabsList>
           <TabsContent value={filter} className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((scenario, index) => <CaseCard key={scenario.id} scenario={scenario} featured={index === 0} hasPro={progress.hasPro} />)}
+            {visible.map((scenario, index) => <CaseCard key={scenario.id} scenario={scenario} featured={index === 0} hasPro={hasPro} />)}
             {visible.length === 0 && <p>{t("empty")}</p>}
           </TabsContent>
         </Tabs>
