@@ -25,7 +25,7 @@ export function EvidencePanel({ hearing, readStyle, armed, busy, toggle }: {
   readStyle: NonNullable<TurnView["readStyle"]>;
   armed?: EvidenceId;
   busy: boolean;
-  toggle: (id: EvidenceId) => void;
+  toggle: (id: EvidenceId, target: DOMRectReadOnly) => void;
 }) {
   const t = useTranslations("Evidence");
   const a = useTranslations("Arena");
@@ -45,7 +45,7 @@ export function EvidencePanel({ hearing, readStyle, armed, busy, toggle }: {
           <div className={cn("grid gap-2", hearing.options.length > 1 && "grid-cols-2")}>
             {hearing.options.map(({ id, delta }) => (
               <Button key={id} type="button" variant="outline" disabled={busy} aria-pressed={armed === id}
-                onClick={() => toggle(id)} className={cn("evidence-option h-auto min-h-11 flex-col items-start justify-center gap-0.5 px-2 py-1.5 text-left",
+                onClick={({ currentTarget }) => toggle(id, currentTarget.getBoundingClientRect())} className={cn("evidence-option h-auto min-h-11 flex-col items-start justify-center gap-0.5 px-2 py-1.5 text-left",
                   armed === id && "bg-primary text-primary-foreground")}>
                 <span className="flex items-center gap-1.5 text-xs leading-snug"><Paperclip size={14} aria-hidden className="shrink-0" />{t(id)}</span>
                 <EvidenceTrade delta={delta} />

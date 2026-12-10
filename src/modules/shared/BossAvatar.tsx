@@ -12,23 +12,50 @@ const hair: Record<NpcType, string> = {
   hr: "M15 27l5-12 25 3 4 10-9-5-14 2z",
 };
 
-export function BossAvatar({ mood = "calm", type = "boss", className }: {
-  mood?: NpcMood; type?: NpcType; className?: string;
+export function BossAvatar({ mood = "calm", type = "boss", className, animated = false }: {
+  mood?: NpcMood; type?: NpcType; className?: string; animated?: boolean;
 }) {
+  const glasses = type !== "traxanh" || (animated && (mood === "smug" || mood === "shocked"));
   return (
-    <span aria-hidden className={cn("grid size-16 shrink-0 place-items-center rounded-full border-[2.5px] border-brutal shadow-brutal",
+    <span aria-hidden data-mood={animated ? mood : undefined} className={cn("grid size-16 shrink-0 place-items-center rounded-full border-[2.5px] border-brutal shadow-brutal",
       mood === "angry" ? "bg-hard" : type === "traxanh" ? "bg-rapport" : type === "hr" ? "bg-soft" : "bg-primary", className)}>
-      <svg viewBox="0 0 64 64" className="size-full" stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round">
-        <circle cx="32" cy="34" r="18" fill={mood === "angry" ? "var(--avatar-rage)" : "var(--avatar-skin)"} />
+      <svg viewBox="0 0 64 64" className={cn("size-full", animated && "boss-face overflow-visible")} stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round">
+        <circle className="boss-skin" cx="32" cy="34" r="18" fill={mood === "angry" ? "var(--avatar-rage)" : "var(--avatar-skin)"} />
         <path d={hair[type]} fill="var(--ink)" stroke="none" />
-        {type !== "traxanh" && <><rect x="20" y="28" width="10" height="7" rx="2" fill="var(--paper)" /><rect x="34" y="28" width="10" height="7" rx="2" fill="var(--paper)" /><path d="M30 31h4" /></>}
+        {glasses && <g className="boss-glasses" fill="var(--paper)"><rect x="20" y="28" width="10" height="7" rx="2" /><rect x="34" y="28" width="10" height="7" rx="2" /><path d="M30 31h4" /></g>}
         <circle cx="25" cy="31.5" r="1.25" fill="var(--ink)" />
         <circle cx="39" cy="31.5" r="1.25" fill="var(--ink)" />
-        <path d={mouth[mood]} fill="none" />
-        {mood === "angry" && <><path d="M20 24l9 4m15-4l-9 4" /><path d="M47 15l4 4m0-6l-4 9" stroke="var(--ink)" /></>}
-        {mood === "shocked" && <path d="M51 23q-8 10 0 12q7-2 0-12z" fill="var(--accent-xray)" />}
-        {mood === "impressed" && <path d="M51 12v11m-6-5h12" stroke="var(--ink)" />}
+        <path className="boss-mouth" d={mouth[mood]} fill="none" />
+        <BossMoodDetails mood={mood} animated={animated} />
       </svg>
     </span>
   );
+}
+
+function BossMoodDetails({ mood, animated }: { mood: NpcMood; animated: boolean }) {
+  switch (mood) {
+    case "angry":
+      return <>
+        <path d="M20 24l9 4m15-4l-9 4" />
+        <path className="boss-vein" d="M47 15l4 4m0-6l-4 9" />
+        {animated && <g fill="var(--card)" className="boss-steam">
+          <path d="M9 24l-1-6C0 20 0 13 5 12 4 7 12 7 12 12c6-2 9 6 2 7z" />
+          <path d="M55 32l2-6c-6-2-3-8 1-7 0-5 7-5 7 0 6 2 4 8-3 8z" />
+        </g>}
+      </>;
+    case "smug":
+      return animated && <path d="M21 25l8-2m7 2q5-5 9-1" fill="none" />;
+    case "shocked":
+      return <g className="boss-sweat" fill="var(--accent-xray)">
+        <path d="M51 23q-8 10 0 12q7-2 0-12z" />
+        {animated && <path d="M56 36q-5 6 0 8q5-2 0-8z" />}
+      </g>;
+    case "impressed":
+      return <g className="boss-sparkles">
+        <path d="M51 12v11m-6-5h12" />
+        {animated && <path d="M56 30v7m-4-3h8M10 17v8m-4-4h8" />}
+      </g>;
+    default:
+      return null;
+  }
 }

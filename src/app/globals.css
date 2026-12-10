@@ -115,6 +115,7 @@ body {
   margin-inline: auto;
   padding: 12px 16px 28px;
   perspective: 1000px;
+  overflow-x: clip;
 }
 
 .arena-card { touch-action: none; transform-style: preserve-3d; transform: rotate(var(--card-fan-angle, 0deg)); }
@@ -123,6 +124,44 @@ body {
 .arena-card[data-style="tactical"] { --card-accent: var(--accent-tactical); --card-ink: var(--on-tactical); }
 .arena-card:first-child { --card-fan-angle: -3.5deg; }
 .arena-card:last-child { --card-fan-angle: 3.5deg; }
+.arena-layout[data-arena-motion="full"] [data-pressured] .arena-card {
+  animation: card-flinch 260ms ease-out backwards;
+}
+.arena-layout[data-arena-motion="full"] [data-pressured] .arena-card:nth-child(2) { animation-delay: 36ms; }
+.arena-layout[data-arena-motion="full"] [data-pressured] .arena-card:nth-child(3) { animation-delay: 72ms; }
+@keyframes card-flinch {
+  24% { rotate: -1.4deg; }
+  52% { rotate: 1.4deg; }
+  76% { rotate: -.6deg; }
+}
+
+.boss-face, .boss-face g, .boss-face path { transform-box: fill-box; transform-origin: center; }
+[data-mood="angry"] .boss-skin { animation: boss-blush 390ms ease-out both; }
+[data-mood="angry"] .boss-vein { animation: boss-vein 310ms ease-in-out 3; }
+[data-mood="angry"] .boss-steam path { animation: boss-steam 570ms ease-out 2 both; }
+[data-mood="angry"] .boss-steam path + path { animation-delay: 130ms; }
+[data-mood="smug"] .boss-mouth { animation: boss-smirk 480ms ease-out both; }
+[data-mood="shocked"] .boss-face { animation: boss-recoil 300ms ease-out; }
+[data-mood="shocked"] .boss-glasses { animation: boss-glasses 600ms ease-in both; }
+[data-mood="shocked"] .boss-sweat { animation: boss-sweat 470ms ease-out both; }
+[data-mood="impressed"] .boss-sparkles path { animation: boss-sparkle 520ms ease-out 2; }
+[data-mood="impressed"] .boss-sparkles path + path { animation-delay: 160ms; }
+@keyframes boss-blush { from { fill: var(--avatar-skin); } }
+@keyframes boss-vein { 45% { transform: scale(1.38); } }
+@keyframes boss-steam {
+  from { opacity: 0; transform: translateY(6px) scale(.55); }
+  26% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-15px) scale(1.3); }
+}
+@keyframes boss-smirk { 44% { transform: translateY(-2px) rotate(-8deg) scaleX(1.22); } }
+@keyframes boss-recoil { 28% { transform: translateX(var(--boss-recoil, -8px)) rotate(var(--boss-tilt, -9deg)); } }
+@keyframes boss-glasses {
+  24% { transform: translate(4px, -5px) rotate(13deg); }
+  to { opacity: 0; transform: translate(11px, 27px) rotate(42deg); }
+}
+@keyframes boss-sweat { from { opacity: 0; transform: translateY(-8px) scale(.65); } }
+@keyframes boss-sparkle { 43% { transform: rotate(35deg) scale(1.4); stroke: var(--paper); } }
+
 .pressure-note {
   box-shadow: var(--shadow-brutal);
   border-inline-start: 7px solid var(--accent-hard);
@@ -153,9 +192,21 @@ body {
 .evidence-panel { animation: pressure-enter 180ms ease-out both; }
 .evidence-option { border-style: dashed; }
 .evidence-option[aria-pressed="true"] { border-style: solid; }
-.evidence-clip { transform: rotate(-13deg); animation: evidence-clip 130ms ease-out both; }
+.evidence-clip {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border: 1.5px solid var(--ink);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 2px 2px 0 var(--ink);
+  transform: rotate(-10deg);
+  animation: evidence-clip 240ms cubic-bezier(.18,.8,.32,1.2) both;
+}
 @keyframes evidence-clip {
-  from { opacity: 0; transform: translateY(-7px) rotate(12deg); }
+  from { opacity: 0; transform: translateY(-13px) rotate(18deg) scale(1.42); }
+  58% { opacity: 1; transform: translateY(1px) rotate(-16deg) scale(.91); }
 }
 
 .arena-preview { background: var(--xray-surface); color: var(--paper); }
@@ -175,14 +226,31 @@ body {
   border: 4px double currentColor;
   border-radius: 8px;
   padding: 6px 12px;
-  color: color-mix(in srgb, var(--accent-hard) 75%, var(--foreground));
+  color: color-mix(in srgb, var(--stamp-ink, var(--accent-hard)) 75%, var(--foreground));
   transform: rotate(-7deg);
   animation: stamp-impact 260ms cubic-bezier(.17,.84,.37,1.25) both;
 }
+.result-stamp[data-outcome="win"] { --stamp-ink: var(--accent-soft); }
 @keyframes stamp-impact {
-  from { opacity: 0; transform: rotate(-14deg) scale(1.45); }
+  from { opacity: 0; transform: rotate(-12deg) scale(var(--stamp-scale, 1.45)); }
   to { opacity: 1; transform: rotate(-7deg) scale(1); }
 }
+
+.arena-layout[data-arena-motion="gentle"] {
+  --boss-recoil: -2px;
+  --boss-tilt: -2deg;
+  --stamp-scale: 1.12;
+}
+.arena-layout:not([data-arena-motion="full"]) .arena-shake { animation: none; }
+.arena-layout[data-arena-motion="reduced"] :is(.boss-face, .boss-face *, .evidence-clip, .result-stamp, .stat-change, .stat-risk) {
+  animation: none;
+}
+.arena-layout[data-arena-motion="reduced"] .stat-change { display: none; }
+
+.stat-fill { transition: transform 300ms cubic-bezier(.2,.75,.3,1.22); }
+.stat-change { animation: stat-change 800ms ease-out both; }
+@keyframes stat-change { to { opacity: 0; transform: translateY(var(--stat-rise, -23px)); } }
+.arena-layout:not([data-arena-motion="full"]) { --stat-rise: -8px; }
 
 .holo-loot {
   background: linear-gradient(125deg, var(--holo-light) 0%, var(--holo-middle) 45%, var(--accent-tactical) 55%, var(--holo-dark) 100%);
@@ -191,6 +259,7 @@ body {
   transform: perspective(650px) rotateX(var(--holo-y, 0deg)) rotateY(var(--holo-x, 0deg));
   transition: transform 120ms ease-out;
 }
+.arena-layout:not([data-arena-motion="full"]) .holo-loot { transform: none; }
 
 @media (min-width: 1000px) {
   .arena-layout {

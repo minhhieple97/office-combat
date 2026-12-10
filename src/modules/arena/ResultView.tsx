@@ -13,19 +13,23 @@ import { compareChallengeScore } from "@/domain/engine/pressure-rules";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import { Link } from "@/i18n/navigation";
 import { CopyButton } from "@/modules/shared/CopyButton";
+import type { ArenaMotion } from "./arena-motion";
 import { soundManager } from "./audio/sound-manager";
 import { SurvivalMeters } from "./SurvivalMeters";
 
-export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target }: {
+export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target, motion }: {
   result: CompletedMatchResult; scenario: ScenarioSummary; nextSlug?: string; target?: number;
-  stampFx: (node: Element) => void; holoFx: (node: Element) => void;
+  stampFx: (node: Element, won: boolean, label: string) => void; holoFx: (node: Element) => void; motion: ArenaMotion;
 }) {
   const t = useTranslations("Arena");
   const p = useTranslations("Pressure");
   const e = useTranslations("Evidence");
+  const comic = useTranslations("Comic");
   const locale = useLocale();
   const stamp = useRef<HTMLDivElement>(null);
   const status = t(result.endingStampCode);
+  const won = result.endingStampCode === "MASTER_NEGOTIATOR" || result.endingStampCode === "SURVIVOR";
+  const reaction = comic(won ? "win" : "loss");
   const { loot, challengeScore, evidence } = result;
   const rulesQuery = evidence ? "" : challengeScore === undefined ? "?rules=classic" : "?rules=pressure-v1";
   const nextCase = nextSlug ? `/play/${nextSlug}${rulesQuery}` : "/";
@@ -33,18 +37,18 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      if (stamp.current) stampFx(stamp.current);
-      soundManager.playSfx("stamp");
+      if (stamp.current) stampFx(stamp.current, won, reaction);
+      soundManager.playSfx(won ? "stamp_win" : "stamp");
     });
     return () => cancelAnimationFrame(frame);
-  }, [stampFx]);
+  }, [stampFx, won, reaction]);
 
   return (
     <div className="relative grid gap-4">
       <section ref={stamp} className="brutal-panel arena-shake grid overflow-clip justify-items-center gap-3 p-4 text-center">
         <Badge className="bg-primary text-primary-foreground">{t("outcome")}</Badge>
         <h1 className="text-xl font-black">{scenario.title}</h1>
-        <div className="result-stamp max-w-full">
+        <div className="result-stamp max-w-full" data-outcome={won ? "win" : "loss"}>
           <p className="font-black uppercase">{status} <span className="whitespace-nowrap">· {t("impact")}</span></p>
         </div>
       </section>
@@ -57,7 +61,7 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
           ? e("receipt", { name: e(evidence.filed.id), round: evidence.filed.turnIndex + 1 })
           : e("unused")}</p>
       </section>}
-      <LootPanel loot={loot} holoFx={holoFx} />
+      <LootPanel loot={loot} holoFx={holoFx} motion={motion} />
       <TemplatePanel loot={loot} />
       <div className="grid grid-cols-2 gap-3">
         {challengeScore === undefined && !evidence ? <ShareResultButton result={result} scenario={scenario} /> :
@@ -122,10 +126,10 @@ function ShareResultButton({ result, scenario }: { result: CompletedMatchResult;
   </Button>{toast}</>;
 }
 
-function LootPanel({ loot, holoFx }: { loot: CompletedMatchResult["loot"]; holoFx: (node: Element) => void }) {
+function LootPanel({ loot, holoFx, motion }: { loot: CompletedMatchResult["loot"]; holoFx: (node: Element) => void; motion: ArenaMotion }) {
   const t = useTranslations("Arena");
   function tilt(event: PointerEvent<HTMLElement>) {
-    if (event.pointerType === "touch" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (event.pointerType === "touch" || motion !== "full") return;
     const node = event.currentTarget;
     const box = node.getBoundingClientRect();
     node.style.setProperty("--holo-x", `${((event.clientX - box.left) / box.width - .5) * 15}deg`);

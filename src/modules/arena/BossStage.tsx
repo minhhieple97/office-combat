@@ -1,14 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { RefObject } from "react";
+import { memo, type RefObject } from "react";
 import type { TurnView } from "@/application/dtos/match.dto";
 import { Badge } from "@/components/ui/badge";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import { BossAvatar } from "@/modules/shared/BossAvatar";
 import { cn } from "@/lib/utils";
 
-export function BossStage({ npc, scenario, thought, speechRef }: {
+export const BossStage = memo(function BossStage({ npc, scenario, thought, speechRef }: {
   npc: TurnView["npc"]; scenario: ScenarioSummary; thought: string | null; speechRef: RefObject<HTMLDivElement | null>;
 }) {
   const t = useTranslations("Arena");
@@ -16,7 +16,7 @@ export function BossStage({ npc, scenario, thought, speechRef }: {
     <section key={npc.id} aria-label={t("stage")} className={cn("brutal-panel flex flex-col gap-3 p-3",
       npc.mood === "angry" && "border-hard", npc.shouldShake && "arena-shake")}>
       <div className="flex items-center gap-3">
-        <BossAvatar mood={npc.mood} type={scenario.npcType} />
+        <BossAvatar mood={npc.mood} type={scenario.npcType} animated />
         <div className="min-w-0">
           <Badge className="rounded-xl bg-primary text-primary-foreground">{npc.metaLabel}</Badge>
           <h1 className="mt-1 leading-snug font-black">{scenario.npcName}</h1>
@@ -30,4 +30,4 @@ export function BossStage({ npc, scenario, thought, speechRef }: {
       </div>
     </section>
   );
-}
+});

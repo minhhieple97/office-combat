@@ -20,6 +20,8 @@ export interface ArenaEffects {
   cast: (target: DOMRectReadOnly, style: Card["style"]) => void;
   xray: () => void;
   file: (target?: DOMRectReadOnly) => void;
+  clip: (target: DOMRectReadOnly) => void;
+  swing: (positive: boolean) => void;
 }
 
 function errorCode(error: unknown) {
@@ -92,11 +94,16 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
     soundManager.playVoice(card.audioUrl);
   }
 
-  function toggleEvidence(id: EvidenceId) {
+  function toggleEvidence(id: EvidenceId, target: DOMRectReadOnly) {
     if (locked.current || state.status !== "active" || !state.match.turn.hearing?.options.some((item) => item.id === id)) return;
-    soundManager.unlock();
-    soundManager.playSfx("clip");
-    setArmed((prior) => prior === id ? undefined : id);
+    if (armed === id) {
+      setArmed(undefined);
+    } else {
+      soundManager.unlock();
+      soundManager.playSfx("clip");
+      fx.clip(target);
+      setArmed(id);
+    }
   }
 
   function cast(card: Card, target: DOMRectReadOnly) {
@@ -116,6 +123,8 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
       committed.current = key;
       const next = result.stats;
       const change = statChange(stats, next);
+      const swing = Math.abs(change.goal) >= Math.abs(change.rapport) ? change.goal : change.rapport;
+      const impact = Math.abs(swing) >= Math.abs(change.boundary) ? swing : change.boundary;
       setDelta(change);
       setJournal((entries) => [...entries, { index: turn.turnIndex, title: card.shortTitle, stats: change, evidenceId: armed }]);
       setSelected(null);
@@ -128,15 +137,16 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
         setState({ status: "completed", result });
       } else {
         setState({ status: "active", match: { ...state.match, stats: next, turn: result.turn }, thought: null });
+        if (Math.abs(impact) >= 10) fx.swing(impact > 0);
+        const { npc } = result.turn;
         if (result.turn.hearing && turn.turnIndex === 0) {
           fx.file();
-          soundManager.playSfx("hearing");
+          soundManager.playSfx(npc.mood === "angry" ? "boss_slam" : "hearing");
         } else if (!armed) {
-          soundManager.playSfx(result.turn.readStyle && turn.turnIndex === 0
-            ? "pressure"
-            : result.turn.npc.sfxTrigger ?? (card.style === "tactical" ? "success" : "fail"));
+          const cue = npc.mood === "angry" ? "boss_slam" : npc.mood === "smug" ? "pressure" : npc.sfxTrigger;
+          soundManager.playSfx(cue ?? (impact <= -10 ? "fail" : card.style === "tactical" ? "success" : "card"));
         }
-        soundManager.playVoice(result.turn.npc.audioUrl);
+        soundManager.playVoice(npc.audioUrl);
       }
     });
   }

@@ -16,6 +16,7 @@ import { CheckoutDialog } from "@/modules/shared/CheckoutDialog";
 import { LocaleSwitcher } from "@/modules/shared/LocaleSwitcher";
 import { ThemeToggle } from "@/modules/shared/ThemeToggle";
 import { SiteHeader } from "@/modules/shared/SiteChrome";
+import { useArenaMotion } from "./arena-motion";
 import { BossStage } from "./BossStage";
 import { EvidenceBrief, EvidencePanel } from "./EvidencePanel";
 import { FxCanvasEngine } from "./canvas/fx-canvas-engine";
@@ -31,6 +32,7 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
   ruleset: ArenaRuleset; target?: number;
 }) {
   const t = useTranslations("Arena");
+  const comic = useTranslations("Comic");
   const l = useTranslations("Lobby");
   const p = useTranslations("Pressure");
   const e = useTranslations("Evidence");
@@ -40,12 +42,15 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
   const canvas = useRef<HTMLCanvasElement>(null);
   const speech = useRef<HTMLDivElement>(null);
   const fx = useRef<FxCanvasEngine | null>(null);
-  const stampFx = useCallback((node: Element) => fx.current?.stamp(node.getBoundingClientRect()), []);
+  const motion = useArenaMotion();
+  const stampFx = useCallback((node: Element, won: boolean, label: string) => fx.current?.stamp(node.getBoundingClientRect(), won, label), []);
   const holoFx = useCallback((node: Element) => fx.current?.holo(node.getBoundingClientRect()), []);
   const game = useArenaController(scenario, locale, {
-    cast: (target, style) => fx.current?.cast(target, `--accent-${style}`),
-    xray: () => fx.current?.xray(speech.current?.getBoundingClientRect()),
-    file: (target) => fx.current?.file(target ?? speech.current?.getBoundingClientRect()),
+    cast: (target, style) => fx.current?.cast(target, `--accent-${style}`, comic(style)),
+    xray: () => fx.current?.xray(speech.current?.getBoundingClientRect(), comic("xray")),
+    clip: (target) => fx.current?.clip(target, comic("clip")),
+    file: (target) => fx.current?.file(target ?? speech.current?.getBoundingClientRect(), comic(target ? "file" : "hearing")),
+    swing: (positive) => fx.current?.swing(speech.current?.getBoundingClientRect(), positive, comic(positive ? "win" : "loss")),
   }, resumed, ruleset);
   const active = game.state.status === "active" ? game.state : null;
   const readStyle = active?.match.turn.readStyle;
@@ -63,8 +68,12 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
   }, []);
 
   useEffect(() => {
-    if (shake && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(35);
-  }, [shake, round]);
+    fx.current?.setMotion(motion);
+  }, [motion]);
+
+  useEffect(() => {
+    if (shake && motion === "full") navigator.vibrate?.(35);
+  }, [shake, round, motion]);
 
   useEffect(() => {
     if (game.error === "TURNSTILE_FAILED" && siteKey) {
@@ -80,7 +89,7 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
   return (
     <>
       <div className="hidden min-[1000px]:block"><SiteHeader arenaNav localeBusy={game.busy} /></div>
-      <main className="arena-layout relative">
+      <main className="arena-layout relative" data-arena-motion={motion}>
         <aside className="hidden min-w-0 space-y-4 min-[1000px]:block">
           <div className="brutal-panel space-y-3 p-4">
             <Badge className="bg-primary text-primary-foreground">{l("label", { code: scenario.code })}</Badge>
@@ -125,9 +134,11 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
               ? <EvidencePanel hearing={hearing} readStyle={readStyle} armed={game.armed} busy={handLocked} toggle={game.toggleEvidence} />
               : <PressureNotice readStyle={readStyle} category={scenario.category} turnIndex={active.match.turn.turnIndex} />)}
             <TacticalHand readStyle={readStyle} cards={active.match.turn.cards} selected={game.selected} armed={game.armed}
+              motion={motion} pressured={!!(readStyle || shake)}
               forecast={game.forecast} busy={handLocked} preview={game.preview} cast={game.cast} />
           </>}
-          {game.state.status === "completed" && <ResultView result={game.state.result} target={target} scenario={scenario} nextSlug={nextSlug} stampFx={stampFx} holoFx={holoFx} />}
+          {game.state.status === "completed" && <ResultView result={game.state.result} target={target} scenario={scenario} nextSlug={nextSlug}
+            motion={motion} stampFx={stampFx} holoFx={holoFx} />}
         </div>
         <aside className="hidden min-w-0 space-y-4 min-[1000px]:block">
           <section className="brutal-panel grid gap-3 p-4">

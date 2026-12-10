@@ -3,13 +3,20 @@
 import type { AudioMode } from "@/types/audio.types";
 
 type Note = {
-  from: number; to: number; seconds: number; type: OscillatorType; gain: number; delay?: number;
+  from: number; to: number; seconds: number; type: OscillatorType | "noise"; gain: number; delay?: number;
 };
+
+const stamp = [
+  { from: 162, to: 39, seconds: 0.13, type: "triangle", gain: 0.25 },
+  { from: 80, to: 31, seconds: 0.14, type: "sine", gain: 0.17, delay: 0.016 },
+] as const satisfies readonly Note[];
 
 const sounds = {
   zalo_ping: [
-    { from: 710, to: 750, seconds: 0.09, type: "sine", gain: 0.13 },
-    { from: 960, to: 970, seconds: 0.12, type: "sine", gain: 0.11, delay: 0.08 },
+    { from: 840, to: 840, seconds: 0.08, type: "sine", gain: 0.12 },
+    { from: 1190, to: 1190, seconds: 0.09, type: "sine", gain: 0.10, delay: 0.055 },
+    { from: 840, to: 840, seconds: 0.08, type: "sine", gain: 0.10, delay: 0.16 },
+    { from: 1190, to: 1190, seconds: 0.12, type: "sine", gain: 0.085, delay: 0.215 },
   ],
   traxanh_chime: [
     { from: 610, to: 605, seconds: 0.18, type: "sine", gain: 0.14 },
@@ -17,14 +24,18 @@ const sounds = {
   ],
   boss_slam: [
     { from: 125, to: 37, seconds: 0.16, type: "triangle", gain: 0.28 },
-    { from: 60, to: 23, seconds: 0.15, type: "sine", gain: 0.18, delay: 0.012 },
+    { from: 3850, to: 770, seconds: 0.36, type: "noise", gain: 0.20, delay: 0.045 },
+    { from: 820, to: 1320, seconds: 0.24, type: "sine", gain: 0.028, delay: 0.085 },
   ],
   pressure: [
-    { from: 840, to: 460, seconds: 0.10, type: "triangle", gain: 0.085 },
-    { from: 480, to: 130, seconds: 0.16, type: "triangle", gain: 0.11, delay: 0.075 },
+    { from: 311, to: 290, seconds: 0.13, type: "sawtooth", gain: 0.065 },
+    { from: 235, to: 148, seconds: 0.25, type: "sawtooth", gain: 0.055, delay: 0.12 },
   ],
   card: [{ from: 410, to: 180, seconds: 0.085, type: "triangle", gain: 0.065 }],
-  clip: [{ from: 1150, to: 525, seconds: 0.055, type: "triangle", gain: 0.08 }],
+  clip: [
+    { from: 4400, to: 1700, seconds: 0.045, type: "noise", gain: 0.21 },
+    { from: 930, to: 280, seconds: 0.058, type: "triangle", gain: 0.12, delay: 0.027 },
+  ],
   hearing: [
     { from: 172, to: 48, seconds: 0.18, type: "triangle", gain: 0.21 },
     { from: 790, to: 310, seconds: 0.10, type: "square", gain: 0.043, delay: 0.06 },
@@ -39,14 +50,20 @@ const sounds = {
     { from: 659, to: 659, seconds: 0.18, type: "sine", gain: 0.11, delay: 0.065 },
     { from: 784, to: 784, seconds: 0.20, type: "sine", gain: 0.11, delay: 0.13 },
   ],
-  fail: [{ from: 190, to: 71, seconds: 0.19, type: "triangle", gain: 0.13 }],
+  fail: [
+    { from: 285, to: 260, seconds: 0.12, type: "sawtooth", gain: 0.065 },
+    { from: 220, to: 94, seconds: 0.29, type: "sawtooth", gain: 0.06, delay: 0.11 },
+  ],
   xray: [
     { from: 380, to: 1650, seconds: 0.21, type: "triangle", gain: 0.085 },
     { from: 1030, to: 1029, seconds: 0.10, type: "sine", gain: 0.10, delay: 0.20 },
   ],
-  stamp: [
-    { from: 162, to: 39, seconds: 0.13, type: "triangle", gain: 0.30 },
-    { from: 80, to: 31, seconds: 0.14, type: "sine", gain: 0.20, delay: 0.016 },
+  stamp,
+  stamp_win: [
+    ...stamp,
+    { from: 5300, to: 1400, seconds: 0.22, type: "noise", gain: 0.21, delay: 0.07 },
+    { from: 660, to: 664, seconds: 0.14, type: "triangle", gain: 0.10, delay: 0.16 },
+    { from: 1046, to: 1050, seconds: 0.21, type: "sine", gain: 0.11, delay: 0.225 },
   ],
   copy: [{ from: 710, to: 810, seconds: 0.10, type: "sine", gain: 0.09 }],
 } as const satisfies Record<string, readonly Note[]>;
@@ -89,14 +106,15 @@ class SoundManager {
   private sequence: AbortController | undefined;
   private pendingVoice: VoiceUrl[] | undefined;
   private mode: AudioMode = "muted";
-  private readonly oscillators = new Set<OscillatorNode>();
+  private noise: AudioBuffer | undefined;
+  private readonly active = new Set<AudioScheduledSourceNode>();
 
   setMode(mode: AudioMode) {
     this.mode = mode;
     if (mode !== "full") this.stopVoice();
     if (mode === "muted") {
-      for (const oscillator of this.oscillators) oscillator.stop();
-      this.oscillators.clear();
+      for (const source of this.active) source.stop();
+      this.active.clear();
     }
   }
 
@@ -132,23 +150,43 @@ class SoundManager {
   private playNote(context: AudioContext, note: Note) {
     const start = context.currentTime + (note.delay ?? 0);
     const end = start + note.seconds;
-    const oscillator = context.createOscillator();
     const volume = context.createGain();
-    oscillator.type = note.type;
-    oscillator.frequency.setValueAtTime(note.from, start);
-    oscillator.frequency.exponentialRampToValueAtTime(note.to, end);
+    const { source, filter, frequency } = this.createSource(context, note.type);
+    frequency.setValueAtTime(note.from, start);
+    frequency.exponentialRampToValueAtTime(note.to, end);
     volume.gain.setValueAtTime(0.001, start);
     volume.gain.exponentialRampToValueAtTime(note.gain, start + 0.012);
     volume.gain.exponentialRampToValueAtTime(0.001, end);
-    oscillator.connect(volume).connect(context.destination);
-    this.oscillators.add(oscillator);
-    oscillator.onended = () => {
-      oscillator.disconnect();
+    (filter ?? source).connect(volume).connect(context.destination);
+    this.active.add(source);
+    source.onended = () => {
+      source.disconnect();
+      filter?.disconnect();
       volume.disconnect();
-      this.oscillators.delete(oscillator);
+      this.active.delete(source);
     };
-    oscillator.start(start);
-    oscillator.stop(end);
+    source.start(start);
+    source.stop(end);
+  }
+
+  private createSource(context: AudioContext, type: Note["type"]) {
+    if (type === "noise") {
+      if (!this.noise) {
+        this.noise = context.createBuffer(1, Math.ceil(context.sampleRate * .4), context.sampleRate);
+        const samples = this.noise.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      }
+      const source = context.createBufferSource();
+      const filter = context.createBiquadFilter();
+      filter.type = "bandpass";
+      source.buffer = this.noise;
+      source.connect(filter);
+      return { source, filter, frequency: filter.frequency };
+    }
+
+    const source = context.createOscillator();
+    source.type = type;
+    return { source, frequency: source.frequency };
   }
 
   async playVoice(...urls: VoiceUrl[]) {

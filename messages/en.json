@@ -1,4 +1,15 @@
 {
+  "Comic": {
+    "hard": "CC THE CEO!",
+    "soft": "SEEN ✓✓",
+    "tactical": "PLOT TWIST!",
+    "xray": "BUSTED!",
+    "clip": "STAPLED!",
+    "file": "ON THE RECORD!",
+    "hearing": "MEETING CALLED!",
+    "win": "TABLES TURNED!",
+    "loss": "WE'RE TOAST!"
+  },
   "Site": {
     "title": "Workplace Sparring Arena",
     "description": "Three rounds of office brinkmanship. Pick your replies to protect your goal, rapport, and boundaries.",

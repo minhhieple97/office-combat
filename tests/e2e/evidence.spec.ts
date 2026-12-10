@@ -33,7 +33,7 @@ test("files one exhibit with a reply and keeps its exact forecast across reload 
     localStorage.setItem("arena-audio-mode", "full");
     const strokeRect = CanvasRenderingContext2D.prototype.strokeRect;
     CanvasRenderingContext2D.prototype.strokeRect = function (...bounds) {
-      document.documentElement.dataset.fileFx = "true";
+      if (bounds[2] > 56 && bounds[3] > 36) document.documentElement.dataset.fileFx = "true";
       return strokeRect.apply(this, bounds);
     };
   });

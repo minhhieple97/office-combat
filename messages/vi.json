@@ -1,4 +1,15 @@
 {
+  "Comic": {
+    "hard": "CC SẾP TỔNG!",
+    "soft": "ĐÃ XEM ✓✓",
+    "tactical": "QUAY XE!",
+    "xray": "LỘ TẨY!",
+    "clip": "GIM ĐẦU!",
+    "file": "VÀO BIÊN BẢN!",
+    "hearing": "TRIỆU TẬP HỌP!",
+    "win": "LẬT KÈO!",
+    "loss": "TOANG!"
+  },
   "Site": {
     "title": "Công Sở Thực Chiến",
     "description": "Đấu trí công sở qua ba hiệp. Chọn cách đáp để giữ mục tiêu, thiện cảm và vị thế.",
