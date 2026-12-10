@@ -1,0 +1,371 @@
+<!DOCTYPE html><html lang="vi" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Công Sở Thực Chiến — Mobile Lobby (Dark Mode)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'xray-surface': '#0F172A',
+        'xray-thought': '#FF5C77',
+        'light-background': '#FBF7EE',
+        'light-foreground': '#121215',
+        'light-surface': '#FBF7EE',
+        'light-on-surface': '#121215',
+        'light-card': '#FFFFFF',
+        'light-on-card': '#121215',
+        'light-primary': '#FFE600',
+        'light-on-primary': '#121215',
+        'light-accent-tactical': '#7C3AED',
+        'light-on-accent-tactical': '#FFFFFF',
+        'light-accent-hard': '#FF3B30',
+        'light-on-accent-hard': '#121215',
+        'light-accent-soft': '#10B981',
+        'light-on-accent-soft': '#121215',
+        'light-accent-rapport': '#F43F5E',
+        'light-on-accent-rapport': '#121215',
+        'light-accent-xray': '#06B6D4',
+        'light-on-accent-xray': '#121215',
+        'light-border-brutal': '#121215',
+        'dark-background': '#0E0F14',
+        'dark-foreground': '#F4F4F5',
+        'dark-surface': '#0E0F14',
+        'dark-on-surface': '#F4F4F5',
+        'dark-card': '#181A22',
+        'dark-on-card': '#F4F4F5',
+        'dark-primary': '#FFE600',
+        'dark-on-primary': '#0E0F14',
+        'dark-accent-tactical': '#A78BFA',
+        'dark-on-accent-tactical': '#0E0F14',
+        'dark-accent-hard': '#FB7185',
+        'dark-on-accent-hard': '#0E0F14',
+        'dark-accent-soft': '#34D399',
+        'dark-on-accent-soft': '#0E0F14',
+        'dark-accent-rapport': '#F43F5E',
+        'dark-on-accent-rapport': '#0E0F14',
+        'dark-accent-xray': '#22D3EE',
+        'dark-on-accent-xray': '#0E0F14',
+        'dark-border-brutal': '#E4E4E7',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+        'xray': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.35', letterSpacing: '-0.02em', fontWeight: '900' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.35', letterSpacing: '-0.02em', fontWeight: '900' }],
+        'headline-lg': ['24px', { lineHeight: '1.35', letterSpacing: '-0.01em', fontWeight: '900' }],
+        'headline-md': ['20px', { lineHeight: '1.35', fontWeight: '800' }],
+        'title-md': ['16px', { lineHeight: '1.4', fontWeight: '800' }],
+        'body-lg': ['16px', { lineHeight: '1.5', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '1.5', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '1.4', letterSpacing: '0.05em', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '1.4', letterSpacing: '0.05em', fontWeight: '800' }],
+        'xray-hand': ['18px', { lineHeight: '1.4', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'card-flip': '220ms',
+        'laser-sweep': '300ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'card-flip': '0ms',
+        'laser-sweep': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'card-flip': 'cubic-bezier(0.2, 0, 0, 1)',
+        'laser-sweep': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800;900&amp;family=Caveat:wght@700&amp;family=JetBrains+Mono:wght@800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .bg-noir-dots {
+      background-image: radial-gradient(rgba(255, 230, 0, 0.08) 1.25px, transparent 1.25px);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-foreground font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-background bg-noir-dots flex flex-col justify-between relative border-x-[2.5px] border-dark-border-brutal" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Utility Chrome (Dark Mode Active) -->
+    <header class="sticky top-0 z-20 bg-dark-background border-b-[2.5px] border-dark-border-brutal px-page-margin py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <div class="w-9 h-9 shrink-0 bg-dark-primary border-[2px] border-dark-border-brutal rounded-DEFAULT shadow-[2px_2px_0px_#000000] flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M13 2L4 14H12L11 22L20 10H12L13 2Z" fill="#0E0F14" stroke="#0E0F14" stroke-width="1.5" stroke-linejoin="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-foreground leading-tight">CÔNG SỞ THỰC CHIẾN</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-xray leading-tight">OT 22:30 • COMIC NOIR</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <button data-component-id="button-icon-dark" data-component-type="button" data-component-variant="icon" type="button" aria-label="Âm thanh: Đầy đủ" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-gutter-sm bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-DEFAULT shadow-[2.5px_2.5px_0px_#000000] transition-transform duration-press ease-press active:translate-x-[1.5px] active:translate-y-[1.5px]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">volume_up</span>
+        </button>
+
+        <button data-component-id="button-icon-dark" data-component-type="button" data-component-variant="icon" type="button" aria-label="Ngôn ngữ: Tiếng Việt" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-gutter-sm bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-DEFAULT shadow-[2.5px_2.5px_0px_#000000] transition-transform duration-press ease-press active:translate-x-[1.5px] active:translate-y-[1.5px]">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">VI</span>
+        </button>
+
+        <button data-component-id="button-icon-dark" data-component-type="button" data-component-variant="icon" type="button" aria-label="Chế độ ban đêm đang bật" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-gutter-sm bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-DEFAULT shadow-[2.5px_2.5px_0px_#000000] transition-transform duration-press ease-press active:translate-x-[1.5px] active:translate-y-[1.5px]">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">dark_mode</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Lobby Content -->
+    <main class="flex-1 px-page-margin pt-gutter-lg pb-gutter-xl flex flex-col gap-gutter-lg">
+
+      <!-- Sticky-Note Hero Banner -->
+      <section aria-label="Tổng quan chiến dịch" class="p-gutter-lg bg-dark-primary text-dark-on-primary border-[2.5px] border-dark-border-brutal rounded-lg shadow-[4px_4px_0px_#000000] flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-sm py-gutter-xs bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-full">
+            OT 22:30 NOIR
+          </span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tabular-nums">
+            CHUỖI THẮNG: 4
+          </span>
+        </div>
+
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-dark-on-primary text-balance">
+          Chọn Hồ Sơ Đối Đầu
+        </h1>
+
+        <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-primary text-pretty">
+          100% không gõ phím. Chạm để xem trước và vuốt bài phản đòn sinh tồn nơi công sở.
+        </p>
+
+        <div class="pt-gutter-xs grid grid-cols-3 gap-gutter-sm">
+          <div class="p-gutter-sm bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-DEFAULT flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-xray">ĐÃ MỞ</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums">3 / 6</span>
+          </div>
+          <div class="p-gutter-sm bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-DEFAULT flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-tactical">BÍ KÍP</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums">7 THẺ</span>
+          </div>
+          <div class="p-gutter-sm bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-DEFAULT flex flex-col">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-soft">CẤP BẬC</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md tabular-nums">CẤP 4</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1-Thumb Category Filter Chips -->
+      <nav aria-label="Lọc theo đối thủ" class="flex items-center gap-gutter-sm overflow-x-auto pb-gutter-xs">
+        <button type="button" class="shrink-0 min-h-[40px] px-gutter-md py-gutter-xs bg-dark-primary text-dark-on-primary border-[2px] border-dark-border-brutal rounded-full shadow-[2px_2px_0px_#000000]">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">TẤT CẢ (3)</span>
+        </button>
+        <button type="button" class="shrink-0 min-h-[40px] px-gutter-md py-gutter-xs bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-full shadow-[2px_2px_0px_#000000]">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">SẾP TỔNG</span>
+        </button>
+        <button type="button" class="shrink-0 min-h-[40px] px-gutter-md py-gutter-xs bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-full shadow-[2px_2px_0px_#000000]">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">TRÀ XANH</span>
+        </button>
+        <button type="button" class="shrink-0 min-h-[40px] px-gutter-md py-gutter-xs bg-dark-card text-dark-on-card border-[2px] border-dark-border-brutal rounded-full shadow-[2px_2px_0px_#000000]">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">LƯƠNG &amp; HR</span>
+        </button>
+      </nav>
+
+      <!-- Boss Dossier Feed -->
+      <section aria-label="Danh sách hồ sơ đối đầu" class="flex flex-col gap-gutter-lg">
+
+        <!-- Dossier #01 -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="p-gutter-lg bg-dark-card text-dark-on-card border-[2.5px] border-dark-border-brutal rounded-lg shadow-[4px_4px_0px_#000000] flex flex-col gap-gutter-md">
+          <header class="flex items-start justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-14 h-14 shrink-0 rounded-full bg-dark-primary border-[2.5px] border-dark-border-brutal shadow-[2px_2px_0px_#000000] flex items-center justify-center overflow-hidden">
+                <svg viewBox="0 0 64 64" class="w-12 h-12" aria-label="Ảnh đại diện Sếp Hùng">
+                  <circle cx="32" cy="34" r="18" fill="#FDE68A" stroke="#121215" stroke-width="2.5"></circle>
+                  <path d="M16 26C18 16 46 16 48 26" fill="#121215"></path>
+                  <rect x="20" y="28" width="10" height="7" rx="2" fill="#FFFFFF" stroke="#121215" stroke-width="2"></rect>
+                  <rect x="34" y="28" width="10" height="7" rx="2" fill="#FFFFFF" stroke="#121215" stroke-width="2"></rect>
+                  <line x1="30" y1="31" x2="34" y2="31" stroke="#121215" stroke-width="2"></line>
+                  <circle cx="25" cy="31.5" r="1.5" fill="#121215"></circle>
+                  <circle cx="39" cy="31.5" r="1.5" fill="#121215"></circle>
+                  <path d="M25 42Q32 46 40 40" fill="none" stroke="#121215" stroke-width="2.5" stroke-linecap="round"></path>
+                  <path d="M47 18L51 14M50 22L55 20" stroke="#FF3B30" stroke-width="2" stroke-linecap="round"></path>
+                </svg>
+              </div>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-xray">HỒ SƠ #01</span>
+                  <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" class="inline-flex items-center px-gutter-sm py-gutter-xs bg-dark-accent-hard text-dark-on-accent-hard border-[2px] border-dark-border-brutal rounded-full">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">KHÓ</span>
+                  </span>
+                </div>
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-card">
+                  Đẩy Việc 17:58 Thứ Sáu
+                </h2>
+              </div>
+            </div>
+          </header>
+
+          <div class="p-gutter-md bg-dark-background border-[2px] border-dark-border-brutal rounded-DEFAULT">
+            <p data-design-text-token="body-md" class="font-body text-body-md text-dark-foreground text-pretty">
+              “Em ơi, anh cần gấp bộ slide này cho sáng thứ Hai. Cuối tuần rảnh làm giúp anh nhé!”
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tabular-nums">
+              TỈ LỆ SỐNG: 14%
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-tactical">
+              3 HIỆP ĐẤU
+            </span>
+          </div>
+
+          <footer>
+            <button data-component-id="button-with-icon-dark" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[44px] px-gutter-xl py-gutter-md bg-dark-primary text-dark-on-primary border-[2.5px] border-dark-border-brutal rounded-md shadow-[3px_3px_0px_#000000] transition-transform duration-press ease-press active:translate-x-[2px] active:translate-y-[2px]">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">bolt</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md">Vào Trận Ngay</span>
+            </button>
+          </footer>
+        </article>
+
+        <!-- Dossier #02 -->
+        <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="p-gutter-lg bg-dark-card text-dark-on-card border-[2.5px] border-dark-border-brutal rounded-lg shadow-[4px_4px_0px_#000000] flex flex-col gap-gutter-sm cursor-pointer">
+          <header class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-12 h-12 shrink-0 rounded-full bg-dark-accent-rapport border-[2.5px] border-dark-border-brutal shadow-[2px_2px_0px_#000000] flex items-center justify-center overflow-hidden">
+                <svg viewBox="0 0 64 64" class="w-10 h-10" aria-label="Ảnh đại diện Đồng Nghiệp Trà Xanh">
+                  <path d="M14 48C14 22 22 14 32 14C42 14 50 22 50 48" fill="#121215"></path>
+                  <circle cx="32" cy="34" r="15" fill="#FDE68A" stroke="#121215" stroke-width="2.5"></circle>
+                  <path d="M23 31Q26 28 29 31" fill="none" stroke="#121215" stroke-width="2.2" stroke-linecap="round"></path>
+                  <circle cx="38" cy="31" r="2" fill="#121215"></circle>
+                  <path d="M27 40Q32 44 37 40" fill="none" stroke="#121215" stroke-width="2.2" stroke-linecap="round"></path>
+                  <path d="M50 18L52 14L54 18L58 20L54 22L52 26L50 22L46 20Z" fill="#FFE600" stroke="#121215" stroke-width="1.5"></path>
+                </svg>
+              </div>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-xray">HỒ SƠ #02</span>
+                  <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-gutter-sm py-gutter-xs bg-dark-accent-tactical text-dark-on-accent-tactical border-[2px] border-dark-border-brutal rounded-full">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">TRUNG BÌNH</span>
+                  </span>
+                </div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-card">
+                  Trà Xanh Cướp Công Dự Án
+                </h2>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">arrow_forward</span>
+          </header>
+
+          <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-card text-pretty">
+            “Ủa phần đó hôm qua em góp ý nhẹ á, chắc sếp tưởng của em luôn hihi~”
+          </p>
+
+          <div class="flex items-center justify-between pt-gutter-xs border-t-[2px] border-dark-border-brutal/20">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tabular-nums">TỈ LỆ SỐNG: 28%</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-xray">CHẠM ĐỂ ĐẤU</span>
+          </div>
+        </div>
+
+        <!-- Dossier #03 -->
+        <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="p-gutter-lg bg-dark-card text-dark-on-card border-[2.5px] border-dark-border-brutal rounded-lg shadow-[4px_4px_0px_#000000] flex flex-col gap-gutter-sm cursor-pointer">
+          <header class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <div class="w-12 h-12 shrink-0 rounded-full bg-dark-accent-soft border-[2.5px] border-dark-border-brutal shadow-[2px_2px_0px_#000000] flex items-center justify-center overflow-hidden">
+                <svg viewBox="0 0 64 64" class="w-10 h-10" aria-label="Ảnh đại diện Giám Đốc Nhân Sự">
+                  <circle cx="32" cy="34" r="16" fill="#FDE68A" stroke="#121215" stroke-width="2.5"></circle>
+                  <path d="M18 24C22 14 42 14 46 24" fill="#121215"></path>
+                  <line x1="22" y1="28" x2="29" y2="30" stroke="#121215" stroke-width="2.2" stroke-linecap="round"></line>
+                  <line x1="42" y1="28" x2="35" y2="30" stroke="#121215" stroke-width="2.2" stroke-linecap="round"></line>
+                  <circle cx="25.5" cy="32.5" r="2" fill="#121215"></circle>
+                  <circle cx="38.5" cy="32.5" r="2" fill="#121215"></circle>
+                  <line x1="26" y1="42" x2="38" y2="42" stroke="#121215" stroke-width="2.5" stroke-linecap="round"></line>
+                </svg>
+              </div>
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-xray">HỒ SƠ #03</span>
+                  <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" class="inline-flex items-center px-gutter-sm py-gutter-xs bg-dark-accent-hard text-dark-on-accent-hard border-[2px] border-dark-border-brutal rounded-full">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">CỰC KHÓ</span>
+                  </span>
+                </div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-card">
+                  Deal Lương Giữa Bão
+                </h2>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[22px] shrink-0" aria-hidden="true">arrow_forward</span>
+          </header>
+
+          <p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-card text-pretty">
+            “Năm nay công ty thắt lưng buộc bụng, em cố gắng cống hiến thêm 6 tháng nhé.”
+          </p>
+
+          <div class="flex items-center justify-between pt-gutter-xs border-t-[2px] border-dark-border-brutal/20">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tabular-nums">TỈ LỆ SỐNG: 9%</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-xray">CHẠM ĐỂ ĐẤU</span>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Bottom 2-Tab Navigation Bar -->
+    <nav aria-label="Điều hướng chính" class="sticky bottom-0 z-20 bg-dark-card border-t-[2.5px] border-dark-border-brutal px-page-margin py-gutter-sm grid grid-cols-2 gap-gutter-sm">
+      <a href="#lobby" aria-current="page" class="min-h-[44px] px-gutter-md py-gutter-xs bg-dark-primary text-dark-on-primary border-[2px] border-dark-border-brutal rounded-DEFAULT shadow-[2px_2px_0px_#000000] flex items-center justify-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">folder_open</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md uppercase">HỒ SƠ</span>
+      </a>
+
+      <a href="#deck" class="min-h-[44px] px-gutter-md py-gutter-xs bg-dark-background text-dark-foreground border-[2px] border-dark-border-brutal rounded-DEFAULT flex items-center justify-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">style</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md uppercase">TỦ BÍ KÍP</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

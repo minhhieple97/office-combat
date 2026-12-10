@@ -1,0 +1,286 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Công Sở Thực Chiến — Tủ Bí Kíp &amp; Dấu Mộc</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'xray-surface': '#0F172A',
+        'xray-thought': '#FF5C77',
+        'light-background': '#FBF7EE',
+        'light-foreground': '#121215',
+        'light-surface': '#FBF7EE',
+        'light-on-surface': '#121215',
+        'light-card': '#FFFFFF',
+        'light-on-card': '#121215',
+        'light-primary': '#FFE600',
+        'light-on-primary': '#121215',
+        'light-accent-tactical': '#7C3AED',
+        'light-on-accent-tactical': '#FFFFFF',
+        'light-accent-hard': '#FF3B30',
+        'light-on-accent-hard': '#121215',
+        'light-accent-soft': '#10B981',
+        'light-on-accent-soft': '#121215',
+        'light-accent-rapport': '#F43F5E',
+        'light-on-accent-rapport': '#121215',
+        'light-accent-xray': '#06B6D4',
+        'light-on-accent-xray': '#121215',
+        'light-border-brutal': '#121215',
+        'dark-background': '#0E0F14',
+        'dark-foreground': '#F4F4F5',
+        'dark-surface': '#0E0F14',
+        'dark-on-surface': '#F4F4F5',
+        'dark-card': '#181A22',
+        'dark-on-card': '#F4F4F5',
+        'dark-primary': '#FFE600',
+        'dark-on-primary': '#0E0F14',
+        'dark-accent-tactical': '#A78BFA',
+        'dark-on-accent-tactical': '#0E0F14',
+        'dark-accent-hard': '#FB7185',
+        'dark-on-accent-hard': '#0E0F14',
+        'dark-accent-soft': '#34D399',
+        'dark-on-accent-soft': '#0E0F14',
+        'dark-accent-rapport': '#F43F5E',
+        'dark-on-accent-rapport': '#0E0F14',
+        'dark-accent-xray': '#22D3EE',
+        'dark-on-accent-xray': '#0E0F14',
+        'dark-border-brutal': '#E4E4E7',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+        'xray': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.35', letterSpacing: '-0.02em', fontWeight: '900' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.35', letterSpacing: '-0.02em', fontWeight: '900' }],
+        'headline-lg': ['24px', { lineHeight: '1.35', letterSpacing: '-0.01em', fontWeight: '900' }],
+        'headline-md': ['20px', { lineHeight: '1.35', fontWeight: '800' }],
+        'title-md': ['16px', { lineHeight: '1.4', fontWeight: '800' }],
+        'body-lg': ['16px', { lineHeight: '1.5', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '1.5', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '1.4', letterSpacing: '0.05em', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '1.4', letterSpacing: '0.05em', fontWeight: '800' }],
+        'xray-hand': ['18px', { lineHeight: '1.4', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'card-flip': '220ms',
+        'laser-sweep': '300ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'card-flip': '0ms',
+        'laser-sweep': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'card-flip': 'cubic-bezier(0.2, 0, 0, 1)',
+        'laser-sweep': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800;900&amp;family=Caveat:wght@700&amp;family=JetBrains+Mono:wght@800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .bg-dossier-dots {
+      background-image: radial-gradient(rgba(18, 18, 21, 0.08) 1.25px, transparent 1.25px);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body class="bg-light-background text-light-foreground font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-background bg-dossier-dots flex flex-col justify-between relative border-x-[2.5px] border-light-border-brutal" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header with Progress Counter -->
+    <header class="sticky top-0 z-20 bg-light-background border-b-[2.5px] border-light-border-brutal px-page-margin py-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-foreground">
+          Tủ Bí Kíp &amp; Dấu Mộc
+        </h1>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Âm thanh: Đầy đủ" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] bg-light-card text-light-on-card border-[2px] border-light-border-brutal rounded-DEFAULT shadow-[2.5px_2.5px_0px_#121215]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">volume_up</span>
+        </button>
+      </div>
+
+      <div class="px-gutter-md py-gutter-xs bg-light-primary text-light-on-primary border-[2px] border-light-border-brutal rounded-DEFAULT shadow-[2px_2px_0px_#121215] flex items-center justify-between">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase tabular-nums">
+          ĐÃ SƯU TẦM 3/12 BÍ KÍP · 2/5 DẤU MỘC
+        </span>
+      </div>
+
+      <!-- 2-Segment Tab Switcher -->
+      <div role="tablist" aria-label="Phân loại bộ sưu tập" class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+        <button type="button" role="tab" aria-selected="true" class="min-h-[44px] px-gutter-md py-gutter-xs bg-light-foreground text-light-card border-[2px] border-light-border-brutal rounded-DEFAULT shadow-[2px_2px_0px_#121215]">
+          <span data-design-text-token="label-md" class="font-label text-label-md uppercase">THẺ BÍ KÍP</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="min-h-[44px] px-gutter-md py-gutter-xs bg-light-card text-light-on-card border-[2px] border-light-border-brutal rounded-DEFAULT shadow-[2px_2px_0px_#121215]">
+          <span data-design-text-token="label-md" class="font-label text-label-md uppercase">DẤU MỘC</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Collectible Grid -->
+    <main class="flex-1 px-page-margin py-gutter-lg">
+      <section aria-label="Danh sách thẻ bí kíp" class="grid grid-cols-2 gap-gutter-md items-stretch">
+
+        <!-- Unlocked Card 1 -->
+        <article class="h-full p-gutter-md bg-light-accent-tactical text-light-on-accent-tactical border-[2.5px] border-light-border-brutal rounded-lg shadow-[4px_4px_0px_#121215] flex flex-col justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-xs py-gutter-xs bg-light-primary text-light-on-primary border-[2px] border-light-border-brutal rounded-DEFAULT">
+                HỒ SƠ #01
+              </span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-accent-tactical">
+              Chốt Phạm Vi 3 Slide
+            </h2>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-accent-tactical text-pretty">
+            Tách việc gấp thành phần lõi và hẹn giờ gửi sáng thứ Hai.
+          </p>
+        </article>
+
+        <!-- Unlocked Card 2 -->
+        <article class="h-full p-gutter-md bg-light-accent-soft text-light-on-accent-soft border-[2.5px] border-light-border-brutal rounded-lg shadow-[4px_4px_0px_#121215] flex flex-col justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-xs py-gutter-xs bg-light-card text-light-on-card border-[2px] border-light-border-brutal rounded-DEFAULT">
+                HỒ SƠ #02
+              </span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-accent-soft">
+              Gắn Tên Lên Nhóm Chung
+            </h2>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-accent-soft text-pretty">
+            CC toàn bộ nhóm và đính kèm file gốc kèm lịch sử chỉnh sửa.
+          </p>
+        </article>
+
+        <!-- Unlocked Card 3 -->
+        <article class="h-full p-gutter-md bg-light-primary text-light-on-primary border-[2.5px] border-light-border-brutal rounded-lg shadow-[4px_4px_0px_#121215] flex flex-col justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-xs py-gutter-xs bg-light-card text-light-on-card border-[2px] border-light-border-brutal rounded-DEFAULT">
+                HỒ SƠ #03
+              </span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+            </div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-primary">
+              Đặt Mốc KPI 90 Ngày
+            </h2>
+          </div>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-primary text-pretty">
+            Đổi lời hứa miệng thành văn bản đánh giá có chỉ số đo lường.
+          </p>
+        </article>
+
+        <!-- Locked Card 4 -->
+        <article class="h-full p-gutter-md bg-light-card text-light-on-card border-[2.5px] border-dashed border-light-border-brutal rounded-lg shadow-[3px_3px_0px_#121215] flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">HỒ SƠ #04</span>
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-center">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-sm py-gutter-xs bg-light-background border-[2px] border-light-border-brutal rounded-DEFAULT -rotate-3">
+              CHƯA MỞ KHÓA
+            </span>
+          </div>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-card">
+            Thắng Hồ Sơ #04 để nhận.
+          </span>
+        </article>
+
+        <!-- Locked Card 5 -->
+        <article class="h-full p-gutter-md bg-light-card text-light-on-card border-[2.5px] border-dashed border-light-border-brutal rounded-lg shadow-[3px_3px_0px_#121215] flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">HỒ SƠ #05</span>
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-center">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-sm py-gutter-xs bg-light-background border-[2px] border-light-border-brutal rounded-DEFAULT -rotate-3">
+              CHƯA MỞ KHÓA
+            </span>
+          </div>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-card">
+            Thắng Hồ Sơ #05 để nhận.
+          </span>
+        </article>
+
+        <!-- Locked Card 6 -->
+        <article class="h-full p-gutter-md bg-light-card text-light-on-card border-[2.5px] border-dashed border-light-border-brutal rounded-lg shadow-[3px_3px_0px_#121215] flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">HỒ SƠ #06</span>
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+          </div>
+          <div class="py-gutter-sm flex items-center justify-center">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-sm py-gutter-xs bg-light-background border-[2px] border-light-border-brutal rounded-DEFAULT -rotate-3">
+              CHƯA MỞ KHÓA
+            </span>
+          </div>
+          <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-card">
+            Thắng Hồ Sơ #06 để nhận.
+          </span>
+        </article>
+
+      </section>
+    </main>
+
+    <!-- Bottom 2-Tab Navigation Bar -->
+    <nav aria-label="Điều hướng chính" class="sticky bottom-0 z-20 bg-light-card border-t-[2.5px] border-light-border-brutal px-page-margin py-gutter-sm grid grid-cols-2 gap-gutter-sm">
+      <a href="#lobby" class="min-h-[44px] px-gutter-md py-gutter-xs bg-light-background text-light-foreground border-[2px] border-light-border-brutal rounded-DEFAULT flex items-center justify-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">folder_open</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md uppercase">HỒ SƠ</span>
+      </a>
+
+      <a href="#deck" aria-current="page" class="min-h-[44px] px-gutter-md py-gutter-xs bg-light-primary text-light-on-primary border-[2px] border-light-border-brutal rounded-DEFAULT shadow-[2px_2px_0px_#121215] flex items-center justify-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">style</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md uppercase">TỦ BÍ KÍP</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

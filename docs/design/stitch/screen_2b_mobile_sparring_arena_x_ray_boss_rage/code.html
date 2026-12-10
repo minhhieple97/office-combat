@@ -1,0 +1,307 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Công Sở Thực Chiến — Mobile Sparring Arena (X-Ray &amp; Boss Rage)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'xray-surface': '#0F172A',
+        'xray-thought': '#FF5C77',
+        'light-background': '#FBF7EE',
+        'light-foreground': '#121215',
+        'light-surface': '#FBF7EE',
+        'light-on-surface': '#121215',
+        'light-card': '#FFFFFF',
+        'light-on-card': '#121215',
+        'light-primary': '#FFE600',
+        'light-on-primary': '#121215',
+        'light-accent-tactical': '#7C3AED',
+        'light-on-accent-tactical': '#FFFFFF',
+        'light-accent-hard': '#FF3B30',
+        'light-on-accent-hard': '#121215',
+        'light-accent-soft': '#10B981',
+        'light-on-accent-soft': '#121215',
+        'light-accent-rapport': '#F43F5E',
+        'light-on-accent-rapport': '#121215',
+        'light-accent-xray': '#06B6D4',
+        'light-on-accent-xray': '#121215',
+        'light-border-brutal': '#121215',
+        'dark-background': '#0E0F14',
+        'dark-foreground': '#F4F4F5',
+        'dark-surface': '#0E0F14',
+        'dark-on-surface': '#F4F4F5',
+        'dark-card': '#181A22',
+        'dark-on-card': '#F4F4F5',
+        'dark-primary': '#FFE600',
+        'dark-on-primary': '#0E0F14',
+        'dark-accent-tactical': '#A78BFA',
+        'dark-on-accent-tactical': '#0E0F14',
+        'dark-accent-hard': '#FB7185',
+        'dark-on-accent-hard': '#0E0F14',
+        'dark-accent-soft': '#34D399',
+        'dark-on-accent-soft': '#0E0F14',
+        'dark-accent-rapport': '#F43F5E',
+        'dark-on-accent-rapport': '#0E0F14',
+        'dark-accent-xray': '#22D3EE',
+        'dark-on-accent-xray': '#0E0F14',
+        'dark-border-brutal': '#E4E4E7',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Be Vietnam Pro"', 'sans-serif'],
+        'headline': ['"Be Vietnam Pro"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"JetBrains Mono"', 'sans-serif'],
+        'xray': ['"Caveat"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '1.35', letterSpacing: '-0.02em', fontWeight: '900' }],
+        'display-lg-mobile': ['28px', { lineHeight: '1.35', letterSpacing: '-0.02em', fontWeight: '900' }],
+        'headline-lg': ['24px', { lineHeight: '1.35', letterSpacing: '-0.01em', fontWeight: '900' }],
+        'headline-md': ['20px', { lineHeight: '1.35', fontWeight: '800' }],
+        'title-md': ['16px', { lineHeight: '1.4', fontWeight: '800' }],
+        'body-lg': ['16px', { lineHeight: '1.5', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '1.5', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '1.4', letterSpacing: '0.05em', fontWeight: '800' }],
+        'label-sm': ['12px', { lineHeight: '1.4', letterSpacing: '0.05em', fontWeight: '800' }],
+        'xray-hand': ['18px', { lineHeight: '1.4', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'press': '100ms',
+        'card-flip': '220ms',
+        'laser-sweep': '300ms',
+      },
+      transitionDelay: {
+        'press': '0ms',
+        'card-flip': '0ms',
+        'laser-sweep': '0ms',
+      },
+      transitionTimingFunction: {
+        'press': 'ease-out',
+        'card-flip': 'cubic-bezier(0.2, 0, 0, 1)',
+        'laser-sweep': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800;900&amp;family=Caveat:wght@700&amp;family=JetBrains+Mono:wght@800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .bg-dossier-dots {
+      background-image: radial-gradient(rgba(18, 18, 21, 0.08) 1.25px, transparent 1.25px);
+      background-size: 16px 16px;
+    }
+    .bg-xray-scanlines {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        rgba(34, 211, 238, 0.10) 0px,
+        rgba(34, 211, 238, 0.10) 2px,
+        transparent 2px,
+        transparent 6px
+      );
+    }
+  </style>
+</head>
+<body class="bg-light-background text-light-foreground font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-light-background bg-dossier-dots flex flex-col justify-between relative border-x-[2.5px] border-light-border-brutal" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Arena Chrome -->
+    <header class="bg-light-background border-b-[2.5px] border-light-border-brutal px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-xs">
+      <div class="flex items-center gap-gutter-xs">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Quay lại sảnh hồ sơ" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] bg-light-card text-light-on-card border-[2px] border-light-border-brutal rounded-DEFAULT shadow-[2.5px_2.5px_0px_#121215]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        </button>
+
+        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-sm py-gutter-xs bg-light-accent-hard text-light-on-accent-hard border-[2px] border-light-border-brutal rounded-DEFAULT shadow-[2px_2px_0px_#121215] tabular-nums">
+          HIỆP 2/3
+        </span>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Âm thanh: Đầy đủ" class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] bg-light-card text-light-on-card border-[2px] border-light-border-brutal rounded-DEFAULT shadow-[2.5px_2.5px_0px_#121215]">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">volume_up</span>
+        </button>
+
+        <button type="button" aria-pressed="true" class="inline-flex items-center gap-gutter-xs min-h-[44px] px-gutter-md py-gutter-xs bg-xray-surface text-dark-accent-xray border-[2px] border-dark-accent-xray rounded-full shadow-[2.5px_2.5px_0px_#121215]">
+          <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">visibility</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">X-QUANG BẬT</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Battle Stage -->
+    <main class="flex-1 px-page-margin py-gutter-sm flex flex-col justify-between gap-gutter-sm">
+
+      <!-- Survival Triangle HUD with Red Delta Badge -->
+      <section aria-label="Chỉ số sinh tồn" class="p-gutter-sm bg-light-card text-light-on-card border-[2.5px] border-light-border-brutal rounded-md shadow-[3px_3px_0px_#121215] flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-end">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-sm py-gutter-xs bg-light-accent-hard text-light-on-accent-hard border-[2px] border-light-border-brutal rounded-full tabular-nums">
+            -15 THIỆN CẢM
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">UY TÍN</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">75%</span>
+            </div>
+            <div class="h-3 w-full bg-light-background border-[2px] border-light-border-brutal rounded-full overflow-hidden">
+              <div class="h-full w-[75%] bg-light-accent-soft border-r-[2px] border-light-border-brutal"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-foreground">THIỆN CẢM</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums text-light-foreground">45%</span>
+            </div>
+            <div class="h-3 w-full bg-light-background border-[2px] border-light-border-brutal rounded-full overflow-hidden">
+              <div class="h-full w-[45%] bg-light-accent-hard border-r-[2px] border-light-border-brutal"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">TỰ TÔN</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">70%</span>
+            </div>
+            <div class="h-3 w-full bg-light-background border-[2px] border-light-border-brutal rounded-full overflow-hidden">
+              <div class="h-full w-[70%] bg-light-accent-tactical border-r-[2px] border-light-border-brutal"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Enraged Boss Stage Card + X-Ray Mind Lens Scanline Overlay -->
+      <section aria-label="Sân khấu đối thủ đang nổi giận" class="p-gutter-md bg-light-card text-light-on-card border-[3px] border-light-accent-hard rounded-lg shadow-[4px_4px_0px_#121215] flex flex-col gap-gutter-sm relative overflow-hidden">
+        <!-- Comic Impact Header -->
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <!-- Enraged Boss Comic SVG (anger veins + sweat drop) -->
+            <div class="w-16 h-16 shrink-0 rounded-full bg-light-accent-hard border-[2.5px] border-light-border-brutal shadow-[2.5px_2.5px_0px_#121215] flex items-center justify-center overflow-hidden">
+              <svg viewBox="0 0 64 64" class="w-14 h-14" aria-label="Sếp Hùng đang nổi giận">
+                <circle cx="32" cy="34" r="18" fill="#FCA5A5" stroke="#121215" stroke-width="2.5"></circle>
+                <path d="M16 26C18 16 46 16 48 26" fill="#121215"></path>
+                <!-- Furrowed angry brows -->
+                <line x1="20" y1="25" x2="29" y2="29" stroke="#121215" stroke-width="2.5" stroke-linecap="round"></line>
+                <line x1="44" y1="25" x2="35" y2="29" stroke="#121215" stroke-width="2.5" stroke-linecap="round"></line>
+                <rect x="20" y="29" width="10" height="6" rx="1.5" fill="#FFFFFF" stroke="#121215" stroke-width="2"></rect>
+                <rect x="34" y="29" width="10" height="6" rx="1.5" fill="#FFFFFF" stroke="#121215" stroke-width="2"></rect>
+                <circle cx="25" cy="32" r="1.5" fill="#121215"></circle>
+                <circle cx="39" cy="32" r="1.5" fill="#121215"></circle>
+                <!-- Angry grimace -->
+                <path d="M24 44Q32 39 40 44" fill="none" stroke="#121215" stroke-width="2.5" stroke-linecap="round"></path>
+                <!-- Comic anger vein -->
+                <path d="M44 19L47 22M49 17L46 20M45 23L49 21" stroke="#FFE600" stroke-width="2" stroke-linecap="round"></path>
+                <!-- Sweat drop -->
+                <path d="M15 30C15 30 12 35 14 37C16 39 18 37 17 35L15 30Z" fill="#22D3EE" stroke="#121215" stroke-width="1.5"></path>
+              </svg>
+            </div>
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-sm py-gutter-xs bg-light-primary text-light-on-primary border-[2px] border-light-border-brutal rounded-full self-start">
+                SẾP TỔNG · NỔI CÁU
+              </span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-card">
+                “Việc gấp công ty mà em tính toán à?”
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cyan Laser Sweep Divider -->
+        <div class="h-1 w-full bg-dark-accent-xray border-y border-light-border-brutal"></div>
+
+        <!-- X-Ray Mind Lens Dark Scanline Bubble (Caveat Handwritten Inner Truth) -->
+        <div class="p-gutter-md bg-xray-surface bg-xray-scanlines border-[2.5px] border-dark-accent-xray rounded-md shadow-[3px_3px_0px_#121215] flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-dark-accent-xray">
+              [X-QUANG TÂM TRÍ • SẾP HÙNG]
+            </span>
+            <span class="material-symbols-outlined text-[16px] text-dark-accent-xray" aria-hidden="true">radar</span>
+          </div>
+          <p data-design-text-token="xray-hand" class="font-xray text-xray-hand text-xray-thought text-pretty">
+            “Thật ra thứ Ba mới họp, nhưng cứ dí cuối tuần cho chắc ăn...”
+          </p>
+        </div>
+      </section>
+
+      <!-- Tactical Hand with Cyan Counter Highlight -->
+      <section aria-label="Bộ bài phản đòn" class="flex flex-col gap-gutter-xs pt-gutter-xs pb-gutter-sm">
+        <div class="flex items-center justify-center">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-md py-gutter-xs bg-light-accent-xray text-light-on-accent-xray border-[2px] border-light-border-brutal rounded-full shadow-[2px_2px_0px_#121215]">
+            KHẮC CHẾ ĐƯỢC PHÁT HIỆN
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-sm items-end pt-gutter-xs">
+          <!-- Left Card -->
+          <button type="button" class="p-gutter-sm bg-light-card text-light-on-card border-[2.5px] border-light-border-brutal rounded-lg shadow-[3px_3px_0px_#121215] -rotate-3 flex flex-col justify-between gap-gutter-sm text-left min-h-[118px]">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-xs py-gutter-xs bg-light-accent-hard text-light-on-accent-hard border-[2px] border-light-border-brutal rounded-DEFAULT self-start">
+              NHẬN BỪA
+            </span>
+            <span data-design-text-token="body-md" class="font-body text-body-md font-bold text-light-on-card">
+              Xin Lỗi &amp; Nhận Hết
+            </span>
+          </button>
+
+          <!-- Center Optimal Counter Card (Cyan X-Ray Highlight + Post-it Yellow) -->
+          <button type="button" class="p-gutter-sm bg-light-primary text-light-on-primary border-[3px] border-light-accent-xray rounded-lg shadow-[4px_4px_0px_#121215] -translate-y-2 flex flex-col justify-between gap-gutter-sm text-left min-h-[132px]">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-xs py-gutter-xs bg-xray-surface text-dark-accent-xray border-[2px] border-dark-accent-xray rounded-DEFAULT self-start">
+              KHẮC CHẾ
+            </span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-primary">
+              Hỏi Lịch Họp Thứ Ba
+            </span>
+          </button>
+
+          <!-- Right Card -->
+          <button type="button" class="p-gutter-sm bg-light-card text-light-on-card border-[2.5px] border-light-border-brutal rounded-lg shadow-[3px_3px_0px_#121215] rotate-3 flex flex-col justify-between gap-gutter-sm text-left min-h-[118px]">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase px-gutter-xs py-gutter-xs bg-light-accent-tactical text-light-on-accent-tactical border-[2px] border-light-border-brutal rounded-DEFAULT self-start">
+              CỨNG RẮN
+            </span>
+            <span data-design-text-token="body-md" class="font-body text-body-md font-bold text-light-on-card">
+              Chặn Số Cuối Tuần
+            </span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+
+</body></html>
