@@ -2,7 +2,7 @@
 
 ## Bắt bài và Thách đồng nghiệp
 
-Từ hiệp hai, cuộc đối thoại có người thứ ba hoặc để lại dấu vết. Sếp kéo giám đốc vào nhóm, lời đáp của đồng nghiệp được ghi vào biên bản, hoặc HR vào luồng trao đổi. Đối thủ biết giọng bạn vừa dùng. Lặp giọng bị trừ 22 vào hiệu ứng của lá trên cả ba chỉ số. Chuyển sang Cứng rắn có thêm 12 Mục tiêu và 33 Quan hệ. Chuyển sang Nhún nhường có thêm 12 Mục tiêu và 35 Ranh giới. Lá Chiến thuật khi đổi giọng dùng điểm gốc. Sau mỗi lượt, đối thủ bắt theo lá vừa đánh. Chạm giữ một lá để xem lời đáp và thay đổi điểm dự kiến trước khi tung.
+Từ hiệp hai, cuộc đối thoại có người thứ ba hoặc để lại dấu vết. Sếp kéo giám đốc vào nhóm, lời đáp của đồng nghiệp được ghi vào biên bản, hoặc HR vào luồng trao đổi. Đối thủ biết giọng bạn vừa dùng. Lặp giọng bị trừ 22 vào hiệu ứng của lá trên cả ba chỉ số. Chuyển sang Cứng rắn có thêm 12 Mục tiêu và 33 Thiện cảm. Chuyển sang Nhún nhường có thêm 12 Mục tiêu và 35 Vị thế. Lá Chiến thuật khi đổi giọng dùng điểm gốc. Sau mỗi lượt, đối thủ bắt theo lá vừa đánh. Chạm giữ một lá để xem lời đáp và thay đổi điểm dự kiến trước khi tung.
 
 Hai bảng điểm thử dùng mức phạt 20 và 22. Bộ kiểm tra duyệt 27 chuỗi lá mỗi hồ sơ theo số liệu seed. Bảng 22 tạo nhiều đường đạt ít nhất 70 cho mỗi hồ sơ. Lá mở màn Chiến thuật vẫn là lựa chọn mạnh trong cả ba hồ sơ. Đường về đích tốt nhất rẽ sang Nhún nhường ở hồ sơ Tin nhắn đêm và Cướp công, hoặc Cứng rắn ở hồ sơ Lương. Hồ sơ Tin nhắn đêm có hai đường cùng đạt 81.
 
@@ -12,7 +12,7 @@ Hai bảng điểm thử dùng mức phạt 20 và 22. Bộ kiểm tra duyệt 2
 | Cướp công | 36 | 79 |
 | Lương | 36 | 78 |
 
-Điểm giữ thế là chỉ số thấp nhất khi chốt trận. Một cú hích vào Mục tiêu chỉ đáng giá khi Quan hệ và Ranh giới còn đứng vững. Thách đồng nghiệp gửi cùng hồ sơ và một mốc có thể vượt hoặc hòa. Người nhận mở ván riêng, thấy mốc ở màn mở đầu và nhận đối chiếu khi chốt trận. Ảnh chia sẻ dùng QR trỏ trực tiếp đến hồ sơ với cùng mốc. Link chứa hồ sơ, phiên bản luật và điểm đích. Điểm trong link là mốc thử thách tự khai báo.
+Điểm giữ thế là chỉ số thấp nhất khi chốt trận. Một cú hích vào Mục tiêu chỉ đáng giá khi Thiện cảm và Vị thế còn đứng vững. Thách đồng nghiệp gửi cùng hồ sơ và một mốc có thể vượt hoặc hòa. Người nhận mở ván riêng, thấy mốc ở màn mở đầu và nhận đối chiếu khi chốt trận. Ảnh chia sẻ dùng QR trỏ trực tiếp đến hồ sơ với cùng mốc. Link chứa hồ sơ, phiên bản luật và điểm đích. Điểm trong link là mốc thử thách tự khai báo.
 
 ## Ý tưởng đã bỏ
 

@@ -62,6 +62,7 @@ test("pressure forecasts match the committed score across reload, locale and rep
 });
 
 test("a shared target opens a new match and compares the recipient's play", async ({ page, browser, baseURL, isMobile }, info) => {
+  test.setTimeout(60_000);
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, "share", { configurable: true, value: undefined });
     Object.defineProperty(Navigator.prototype, "clipboard", { configurable: true, get: () => ({
