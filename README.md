@@ -28,6 +28,8 @@ The Worker sets `NEXT_PRIVATE_MINIMAL_MODE=1` so the Next.js request handler can
 - Scenario lists use a five-minute KV cache. D1 enforces ten synthesis requests per client IP and minute, including concurrent requests. KV caches exhausted windows.
 - `POST /api/v1/webhooks/payment` accepts SePay HMAC-SHA256 events and replies with `{"success":true}` after handling them. Settlement requires the receiving account, order code, and amount to match. The unique provider event ID prevents crediting another order. Guest checkout opens only with a configured account and a premium case. `GET /api/v1/payment` reports the guest's entitlement. [SePay webhook authentication](https://developer.sepay.vn/en/sepay-webhooks/xac-thuc)
 
+New browser matches default to Read & react. Choose the original rules from the match briefing to play the MVP scoring. A shared challenge opens the same case and sets a target equal to the sender’s lowest final meter. [Design decisions](docs/evolution-decisions.md)
+
 ## Cloudflare and providers
 
 ### Production checklist
@@ -95,4 +97,4 @@ Use `--local` in place of `--remote` to exercise the R2 media route in preview. 
 
 ## Verify the production build locally
 
-Run `pnpm exec playwright install --with-deps chromium webkit` and `.agents/skills/verify/verify.sh`. CI runs the same verifier against OpenNext Workerd with Chromium at 390×844 and 1280×800 and mobile WebKit at 375×844. The run saves evidence, bundle sizes, and a local startup profile under `.audit/`. [Verification skill](.agents/skills/verify/SKILL.md)
+Run `pnpm exec playwright install --with-deps chromium webkit` and `.agents/skills/verify/verify.sh`. CI runs the same verifier against OpenNext Workerd with Chromium and WebKit at 375×844 and 1440×900. The run saves evidence, bundle sizes, and a local startup profile under `.audit/`. [Verification skill](.agents/skills/verify/SKILL.md)

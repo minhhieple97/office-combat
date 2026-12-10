@@ -10,7 +10,7 @@ Open `/vi`, click `Vào trận ngay`, then `Bắt đầu`.
 
 ## Driving it with Playwright
 
-Run `verify.sh -g 'play three turns|reload and both locale|voice-free EN'`. Open `X-Quang`, then use `button[data-style="tactical"]` to preview and play. Verify `Hiệp 2/3` after reload and `Round 2/3` after the `English` link, with the same match ID and no second start request. A fresh browser context should see the unavailable message for that URL. Finish three tactical moves and verify the negotiation stamp.
+Run `verify.sh -g 'play three turns|reload and both locale|voice-free EN'`. Open `X-Quang`, then use `button[data-style="tactical"]` to preview and play. Verify `Hiệp 2/3` after reload and `Round 2/3` after the `English` link, with the same match ID and no second start request. A fresh browser context should see the unavailable message for that URL. Choose the original rules to earn the negotiation stamp with three tactical moves. Under Read & react, verify that repeating the previous style shows a lower forecast. The route Tactical, Accommodating, Tactical ends at 81 in the late-night case.
 
 ## Gotchas
 

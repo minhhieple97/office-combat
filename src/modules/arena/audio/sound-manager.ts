@@ -19,6 +19,10 @@ const sounds = {
     { from: 125, to: 37, seconds: 0.16, type: "triangle", gain: 0.28 },
     { from: 60, to: 23, seconds: 0.15, type: "sine", gain: 0.18, delay: 0.012 },
   ],
+  pressure: [
+    { from: 840, to: 460, seconds: 0.10, type: "triangle", gain: 0.085 },
+    { from: 480, to: 130, seconds: 0.16, type: "triangle", gain: 0.11, delay: 0.075 },
+  ],
   card: [{ from: 410, to: 180, seconds: 0.085, type: "triangle", gain: 0.065 }],
   cast: [{ from: 145, to: 580, seconds: 0.14, type: "triangle", gain: 0.10 }],
   success: [

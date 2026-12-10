@@ -123,6 +123,16 @@ body {
 .arena-card[data-style="tactical"] { --card-accent: var(--accent-tactical); --card-ink: var(--on-tactical); }
 .arena-card:first-child { --card-fan-angle: -3.5deg; }
 .arena-card:last-child { --card-fan-angle: 3.5deg; }
+.pressure-note {
+  box-shadow: 3px 3px 0 var(--border-brutal);
+  border-inline-start: 7px solid var(--accent-hard);
+  animation: pressure-enter 180ms ease-out both;
+}
+@keyframes pressure-enter {
+  from { transform: translateY(-5px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
 .arena-preview { background: var(--xray-surface); color: var(--paper); }
 .arena-shake { animation: arena-shake 150ms ease-out both; }
 @keyframes arena-shake {

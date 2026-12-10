@@ -1,29 +1,31 @@
 "use client";
 
-import { ArrowRight, Share2, Sparkles } from "lucide-react";
+import { ArrowRight, RotateCcw, Share2, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type PointerEvent } from "react";
+import { challengeQuery } from "@/application/dtos/challenge.dto";
 import type { CompletedMatchResult } from "@/application/dtos/match.dto";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
+import { compareChallengeScore } from "@/domain/engine/pressure-rules";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import { Link } from "@/i18n/navigation";
 import { CopyButton } from "@/modules/shared/CopyButton";
 import { soundManager } from "./audio/sound-manager";
 import { SurvivalMeters } from "./SurvivalMeters";
 
-export function ResultView({ result, scenario, nextSlug, stampFx, holoFx }: {
-  result: CompletedMatchResult; scenario: ScenarioSummary; nextSlug?: string;
+export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target }: {
+  result: CompletedMatchResult; scenario: ScenarioSummary; nextSlug?: string; target?: number;
   stampFx: (node: Element) => void; holoFx: (node: Element) => void;
 }) {
   const t = useTranslations("Arena");
+  const p = useTranslations("Pressure");
   const locale = useLocale();
-  const { notify, toast } = useToast();
   const stamp = useRef<HTMLDivElement>(null);
   const status = t(result.endingStampCode);
-  const { loot } = result;
+  const { loot, challengeScore } = result;
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -32,21 +34,6 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx }: {
     });
     return () => cancelAnimationFrame(frame);
   }, [stampFx]);
-
-  async function share() {
-    const url = new URL(`/${locale}/arena/${scenario.slug}`, window.location.origin);
-    url.searchParams.set("stamp", result.endingStampCode);
-    const details = { title: t("shareTitle", { stamp: status, scenario: scenario.title }), url: url.href };
-    try {
-      if (navigator.share) await navigator.share(details);
-      else {
-        await navigator.clipboard.writeText(details.url);
-        notify(t("shared"));
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) notify(t("copyFailed"));
-    }
-  }
 
   return (
     <div className="relative grid gap-4">
@@ -58,15 +45,70 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx }: {
         </div>
       </section>
       <SurvivalMeters stats={result.stats} round={3} />
+      {challengeScore !== undefined && <PressureResult score={challengeScore} target={target} result={result} scenario={scenario} />}
       <LootPanel loot={loot} holoFx={holoFx} />
       <TemplatePanel loot={loot} />
       <div className="grid grid-cols-2 gap-3">
-        <Button type="button" variant="outline" onClick={share}><Share2 size={18} />{t("share")}</Button>
+        {challengeScore === undefined ? <ShareResultButton result={result} scenario={scenario} /> :
+          <Button asChild variant="outline" className="px-2"><a href={`/${locale}/play/${scenario.slug}${target === undefined ? "" : challengeQuery(target)}`}>
+            <RotateCcw aria-hidden size={16} className="shrink-0" />{p("retry")}
+          </a></Button>}
         <Button asChild><Link href={nextSlug ? `/play/${nextSlug}` : "/"}>{t("next")}<ArrowRight size={18} /></Link></Button>
       </div>
-      {toast}
     </div>
   );
+}
+
+function PressureResult({ score, target, result, scenario }: {
+  score: number; target?: number; result: CompletedMatchResult; scenario: ScenarioSummary;
+}) {
+  const t = useTranslations("Pressure");
+  return (
+    <section aria-label={t("score")} className="brutal-panel grid gap-3 p-3">
+      <div className="flex items-center gap-3">
+        <p className="rounded-xl border-[2.5px] border-brutal bg-primary px-3 py-2 font-mono text-2xl font-extrabold text-primary-foreground">
+          {score}<span className="text-xs">/100</span>
+        </p>
+        <div>
+          <h2 className="dossier-label">{t("score")}</h2>
+          <p className="text-xs">{t("scoreHint")}</p>
+        </div>
+      </div>
+      {target !== undefined && <p className="rounded-lg border-[2.5px] border-brutal bg-background p-2 text-sm">
+        {t("target", { score: target })} <strong>{t(compareChallengeScore(score, target))}</strong>
+      </p>}
+      <ShareResultButton result={result} scenario={scenario} />
+    </section>
+  );
+}
+
+function ShareResultButton({ result, scenario }: { result: CompletedMatchResult; scenario: ScenarioSummary }) {
+  const t = useTranslations("Arena");
+  const p = useTranslations("Pressure");
+  const locale = useLocale();
+  const { notify, toast } = useToast();
+  const score = result.challengeScore;
+
+  async function share() {
+    const url = new URL(`/${locale}/arena/${scenario.slug}`, window.location.origin);
+    if (score === undefined) url.searchParams.set("stamp", result.endingStampCode);
+    else url.search = challengeQuery(score);
+    const title = score === undefined ? t("shareTitle", { stamp: t(result.endingStampCode), scenario: scenario.title })
+      : p("shareTitle", { score, scenario: scenario.title });
+    try {
+      if (navigator.share) await navigator.share({ title, url: url.href });
+      else {
+        await navigator.clipboard.writeText(url.href);
+        notify(t("shared"));
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) notify(t("copyFailed"));
+    }
+  }
+
+  return <><Button type="button" variant={score === undefined ? "outline" : "default"} onClick={share}>
+    <Share2 size={18} aria-hidden />{score === undefined ? t("share") : p("share")}
+  </Button>{toast}</>;
 }
 
 function LootPanel({ loot, holoFx }: { loot: CompletedMatchResult["loot"]; holoFx: (node: Element) => void }) {

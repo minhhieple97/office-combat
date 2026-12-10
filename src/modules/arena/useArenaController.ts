@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CompletedMatchResult, MatchJournalEntry, PlayCardResult, ResumedMatch, StartMatchResult, TurnView } from "@/application/dtos/match.dto";
+import type { ArenaRuleset } from "@/domain/entities/match.entity";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import type { Locale } from "@/domain/value-objects/locale.vo";
-import type { SurvivalStats } from "@/domain/value-objects/survival-stats.vo";
+import { statChange, type SurvivalStats } from "@/domain/value-objects/survival-stats.vo";
 import { api, ApiError, jsonPost } from "@/modules/shared/api-client";
 import { soundManager } from "./audio/sound-manager";
 
@@ -23,7 +24,7 @@ function errorCode(error: unknown) {
   return error instanceof ApiError ? error.code : "INTERNAL_ERROR";
 }
 
-export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx: ArenaEffects, resumed: ResumedMatch | null) {
+export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx: ArenaEffects, resumed: ResumedMatch | null, ruleset: ArenaRuleset) {
   const [state, setState] = useState<Match>(resumed?.status === "active" ? { ...resumed, thought: null } : resumed ?? { status: "ready" });
   const [selected, setSelected] = useState<Card | null>(null);
   const [journal, setJournal] = useState<MatchJournalEntry[]>(resumed?.journal ?? []);
@@ -59,7 +60,7 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
     soundManager.unlock();
     return doAction(async (signal) => {
       const match = await api<StartMatchResult>("matches", {
-        ...jsonPost({ scenarioId: scenario.id, locale, turnstileToken: token }), signal,
+        ...jsonPost({ scenarioId: scenario.id, locale, ruleset, turnstileToken: token }), signal,
       });
       if (signal.aborted) return;
       const url = new URL(window.location.href);
@@ -99,7 +100,7 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
 
       committed.current = key;
       const next = result.stats;
-      const change = { goal: next.goal - stats.goal, rapport: next.rapport - stats.rapport, boundary: next.boundary - stats.boundary };
+      const change = statChange(stats, next);
       setDelta(change);
       setJournal((entries) => [...entries, { index: turn.turnIndex, title: card.shortTitle, stats: change }]);
       setSelected(null);
@@ -108,7 +109,9 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
         setState({ status: "completed", result });
       } else {
         setState({ status: "active", match: { ...state.match, stats: next, turn: result.turn }, thought: null });
-        soundManager.playSfx(result.turn.npc.sfxTrigger ?? (card.style === "tactical" ? "success" : "fail"));
+        soundManager.playSfx(result.turn.readStyle && turn.turnIndex === 0
+          ? "pressure"
+          : result.turn.npc.sfxTrigger ?? (card.style === "tactical" ? "success" : "fail"));
         soundManager.playVoice(result.turn.npc.audioUrl);
       }
     });

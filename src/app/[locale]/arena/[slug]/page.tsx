@@ -2,6 +2,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getContainer } from "@/application/container";
+import { challengeQuery, readChallengeTarget } from "@/application/dtos/challenge.dto";
 import { listScenariosSchema } from "@/application/dtos/scenario.dto";
 import { endingStamps } from "@/domain/entities/match.entity";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ stamp?: string | string[] }>;
+  searchParams: Promise<{ stamp?: string | string[]; challenge?: string | string[] }>;
 };
 
 async function readScenario(params: Props["params"]) {
@@ -24,16 +25,18 @@ async function readScenario(params: Props["params"]) {
 }
 
 export async function generateMetadata({ params, searchParams }: Props) {
-  const [scenario, { stamp }, t, locale, requestHeaders] = await Promise.all([
-    readScenario(params), searchParams, getTranslations("Arena"), getLocale(), headers(),
+  const [scenario, { stamp, challenge }, t, p, locale, requestHeaders] = await Promise.all([
+    readScenario(params), searchParams, getTranslations("Arena"), getTranslations("Pressure"), getLocale(), headers(),
   ]);
   const result = endingStamps.find((code) => code === stamp);
-  const title = result ? t("shareTitle", { stamp: t(result), scenario: scenario.title }) : scenario.title;
+  const target = readChallengeTarget(challenge);
+  const title = target !== undefined ? p("shareTitle", { score: target, scenario: scenario.title })
+    : result ? t("shareTitle", { stamp: t(result), scenario: scenario.title }) : scenario.title;
   const host = requestHeaders.get("host");
   const scheme = requestHeaders.get("x-forwarded-proto") === "http" ? "http" : "https";
-  const image = result
-    ? `/${locale}/arena/${scenario.slug}/share-image?stamp=${result}`
-    : `/${locale}/arena/${scenario.slug}/opengraph-image`;
+  const base = `/${locale}/arena/${scenario.slug}`;
+  const image = target !== undefined ? `${base}/share-image${challengeQuery(target)}`
+    : result ? `${base}/share-image?stamp=${result}` : `${base}/opengraph-image`;
   return {
     title, description: scenario.subtitle,
     openGraph: { title, description: scenario.subtitle, images: [host ? `${scheme}://${host}${image}` : image] },
@@ -41,8 +44,12 @@ export async function generateMetadata({ params, searchParams }: Props) {
 }
 
 export default async function ScenarioPage({ params, searchParams }: Props) {
-  const [scenario, { stamp }, t, a] = await Promise.all([readScenario(params), searchParams, getTranslations("Lobby"), getTranslations("Arena")]);
+  const [scenario, { stamp, challenge }, t, a, p] = await Promise.all([
+    readScenario(params), searchParams, getTranslations("Lobby"), getTranslations("Arena"), getTranslations("Pressure"),
+  ]);
   const result = endingStamps.find((code) => code === stamp);
+  const target = readChallengeTarget(challenge);
+  const playQuery = target !== undefined ? challengeQuery(target) : result ? "?rules=classic" : "";
   return <>
     <SiteHeader />
     <main className="app-frame screen-content">
@@ -51,7 +58,13 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
         <h1 className="text-2xl font-black">{scenario.title}</h1>
         <p>{scenario.subtitle}</p>
         {result && <div className="result-stamp font-black uppercase">{a(result)}</div>}
-        <Button asChild><Link href={`/play/${scenario.slug}`}>{t("play")}</Link></Button>
+        {target !== undefined && <div className="rounded-xl border-[2.5px] border-brutal bg-background p-3">
+          <h2 className="dossier-label">{p("target", { score: target })}</h2>
+          <p className="mt-1 text-sm">{p("scoreHint")}</p>
+        </div>}
+        <Button asChild><Link href={`/play/${scenario.slug}${playQuery}`}>
+          {target === undefined ? t("play") : p("play")}
+        </Link></Button>
       </section>
     </main>
   </>;

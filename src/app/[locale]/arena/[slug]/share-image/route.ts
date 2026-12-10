@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { getContainer } from "@/application/container";
+import { challengeQuery, readChallengeTarget } from "@/application/dtos/challenge.dto";
 import { listScenariosSchema } from "@/application/dtos/scenario.dto";
 import { endingStamps } from "@/domain/entities/match.entity";
 import { ogCard } from "@/modules/shared/server/og-card";
@@ -11,10 +12,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const url = new URL(request.url);
   const stamp = endingStamps.find((code) => code === url.searchParams.get("stamp"));
   const input = listScenariosSchema.safeParse({ locale });
-  if (!stamp || !input.success) return new Response(null, { status: 404 });
+  const target = readChallengeTarget(url.searchParams.get("challenge"));
+  const mark = target !== undefined ? { type: "target" as const, target } : stamp ? { type: "stamp" as const, stamp } : null;
+  if (!input.success || !mark) return new Response(null, { status: 404 });
 
-  const [{ listScenarios }, site, arena, lobby] = await Promise.all([
+  const [{ listScenarios }, site, arena, lobby, pressure] = await Promise.all([
     getContainer(), getTranslations({ locale, namespace: "Site" }), getTranslations({ locale, namespace: "Arena" }),
+    getTranslations({ locale, namespace: "Pressure" }),
     getTranslations({ locale, namespace: "Lobby" }),
   ]);
   const scenario = (await listScenarios.execute(input.data)).find((item) => item.slug === slug);
@@ -22,10 +26,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   return ogCard({
     title: scenario.title, description: scenario.subtitle,
     label: `${site("title")} · ${lobby("label", { code: scenario.code })}`,
-    footer: lobby("play"),
+    footer: mark.type === "target" ? pressure("play") : lobby("play"),
     challenge: {
-      stamp: arena(stamp).toLocaleUpperCase(locale),
-      url: new URL(`/${locale}/play/${scenario.slug}`, url.origin).href,
+      stamp: (mark.type === "target" ? pressure("target", { score: mark.target }) : arena(mark.stamp)).toLocaleUpperCase(locale),
+      url: new URL(`/${locale}/play/${scenario.slug}${mark.type === "target" ? challengeQuery(mark.target) : "?rules=classic"}`, url.origin).href,
     },
   });
 }

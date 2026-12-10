@@ -46,6 +46,8 @@ test("play three turns, reveal a thought, copy a reply and reopen durable loot",
   await noOverflow(page);
   await page.getByRole("link", { name: "Vào trận ngay" }).click();
   await expect(page).toHaveURL(/\/vi\/play\/late-night-ping$/);
+  await page.getByRole("link", { name: "Chơi theo luật gốc" }).click();
+  await expect(page).toHaveURL(/rules=classic$/);
   await page.getByRole("button", { name: "Bắt đầu", exact: true }).click();
   await expect(page.getByText("Hiệp 1/3", { exact: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "X-Quang", exact: true }).click();
@@ -100,7 +102,7 @@ test("play three turns, reveal a thought, copy a reply and reopen durable loot",
 });
 
 test("boss rage reacts in round two and a knockout ends the match early", async ({ page }) => {
-  await page.goto("/en/play/late-night-ping");
+  await page.goto("/en/play/late-night-ping?rules=classic");
   await page.getByRole("button", { name: "Start match" }).click();
   for (const round of [1, 2]) {
     await page.locator('button[data-style="hard"]').click();
