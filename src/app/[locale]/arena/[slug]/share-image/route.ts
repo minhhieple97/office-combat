@@ -17,18 +17,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ loca
   const mark = target !== undefined ? { type: "target" as const, target } : stamp ? { type: "stamp" as const, stamp } : null;
   if (!input.success || !mark) return new Response(null, { status: 404 });
 
-  const [{ listScenarios }, site, arena, lobby, pressure] = await Promise.all([
+  const [{ listScenarios, getScenario }, site, arena, lobby, pressure] = await Promise.all([
     getContainer(), getTranslations({ locale, namespace: "Site" }), getTranslations({ locale, namespace: "Arena" }),
     getTranslations({ locale, namespace: "Lobby" }), getTranslations({ locale, namespace: "Pressure" }),
   ]);
   const scenario = (await listScenarios.execute(input.data)).find((item) => item.slug === slug);
   if (!scenario) return new Response(null, { status: 404 });
+  const stampTitle = mark.type === "stamp" && scenario.rulesetVersion === "evidence-v2"
+    ? (await getScenario(scenario.id, input.data.locale))?.stampTitles?.[mark.stamp] : undefined;
   return ogCard({
     title: scenario.title, description: scenario.subtitle,
     label: `${site("title")} · ${lobby("label", { code: scenario.code })}`,
     footer: mark.type === "target" ? pressure("play") : lobby("play"),
     challenge: {
-      stamp: (mark.type === "target" ? pressure("target", { score: mark.target }) : arena(mark.stamp)).toLocaleUpperCase(locale),
+      stamp: (mark.type === "target" ? pressure("target", { score: mark.target }) : stampTitle ?? arena(mark.stamp)).toLocaleUpperCase(locale),
       url: new URL(`/${locale}/play/${scenario.slug}${mark.type === "target" ? challengeQuery(mark.target) : "?rules=classic"}`, url.origin).href,
     },
   });

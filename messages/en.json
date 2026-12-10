@@ -137,8 +137,28 @@
     "rounds": "3 rounds",
     "play": "Enter the arena",
     "premium": "Pro case file",
-    "empty": "No cases in this category.",
-    "profile": "Player dossier"
+    "empty": "No case files match these filters.",
+    "profile": "Player dossier",
+    "format": "Format",
+    "topic": "Topic",
+    "allFormats": "All formats",
+    "allTopics": "All topics",
+    "caseCount": "{count, plural, one {# case file} other {# case files}}",
+    "formats": {
+      "duel": "Duel",
+      "group-chat": "Group chat",
+      "plot-twist": "Plot twist"
+    },
+    "topics": {
+      "boss": "Bosses",
+      "traxanh": "Office rivals",
+      "salary": "Pay & HR",
+      "scope": "Work scope",
+      "performance": "Performance",
+      "deadline": "Deadlines",
+      "culture": "Office culture",
+      "compliance": "Compliance"
+    }
   },
   "Collection": {
     "heading": "Playbooks & stamps",
@@ -147,7 +167,10 @@
     "stamps": "Stamps",
     "locked": "Locked",
     "unlock": "Finish this case to unlock it.",
-    "stampHint": "Play more cases to unlock more stamps."
+    "stampHint": "Play more cases to unlock more stamps.",
+    "open": "Open case",
+    "openCase": "Open case {title}",
+    "loadout": "When equipped · {effect}"
   },
   "Checkout": {
     "open": "Unlock Pro",
@@ -168,5 +191,24 @@
     "qr": "SePay VietQR payment code",
     "qrError": "Could not load the QR code. Open it using the link below.",
     "openQr": "Open QR image"
+  },
+  "Expansion": {
+    "witness": "Witness",
+    "twist": "Plot twist",
+    "twistTrade": "{style} +{bonus} {stat}. Other approaches −{penalty}.",
+    "twistSticker": "PLOT TWIST!",
+    "loadout": "Bring a playbook",
+    "loadoutHint": "Tap to equip. Tap again to remove.",
+    "loadoutSticker": "PLAYBOOK IN PLAY!",
+    "perks": {
+      "read-room": "Round 2 automatically reveals the X-Ray thought.",
+      "cover": "Absorbs up to 8 lost Rapport in round 2.",
+      "paper-trail": "Filing an exhibit adds 5 to the stat under scrutiny."
+    },
+    "activation": {
+      "read-room": "Playbook reveal",
+      "cover": "Your playbook absorbed lost Rapport.",
+      "paper-trail": "Your playbook added points when you filed."
+    }
   }
 }

@@ -1,6 +1,7 @@
 import type { Locale } from '../value-objects/locale.vo';
 import type { SurvivalStats } from '../value-objects/survival-stats.vo';
 import type { EvidenceState } from './evidence.entity';
+import type { LoadoutPerk } from './scenario.entity';
 
 export const endingStamps = [
   'EMPTY_HANDED',
@@ -11,7 +12,7 @@ export const endingStamps = [
 ] as const;
 export type EndingStamp = (typeof endingStamps)[number];
 
-export const arenaRulesets = ['classic', 'pressure-v1', 'evidence-v1'] as const;
+export const arenaRulesets = ['classic', 'pressure-v1', 'evidence-v1', 'evidence-v2'] as const;
 export type ArenaRuleset = (typeof arenaRulesets)[number];
 
 export type MatchOwnerKey = `guest:${string}` | `user:${string}`;
@@ -23,6 +24,7 @@ interface MatchState {
   readonly locale: Locale;
   readonly ruleset: ArenaRuleset;
   readonly evidence: EvidenceState | null;
+  readonly loadoutPerk?: LoadoutPerk;
   readonly currentTurnIndex: number;
   readonly stats: SurvivalStats;
   readonly history: readonly string[];

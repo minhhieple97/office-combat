@@ -22,6 +22,13 @@
       "when": 1796885211405,
       "tag": "0002_match_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796903520327,
+      "tag": "0003_scenario_expansion",
+      "breakpoints": true
     }
   ]
 }

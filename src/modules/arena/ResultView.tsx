@@ -17,17 +17,19 @@ import type { ArenaMotion } from "./arena-motion";
 import { soundManager } from "./audio/sound-manager";
 import { SurvivalMeters } from "./SurvivalMeters";
 
-export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target, motion }: {
+export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target, motion, activation }: {
   result: CompletedMatchResult; scenario: ScenarioSummary; nextSlug?: string; target?: number;
   stampFx: (node: Element, won: boolean, label: string) => void; holoFx: (node: Element) => void; motion: ArenaMotion;
+  activation?: CompletedMatchResult["loadoutActivation"];
 }) {
   const t = useTranslations("Arena");
   const p = useTranslations("Pressure");
   const e = useTranslations("Evidence");
   const comic = useTranslations("Comic");
+  const expansion = useTranslations("Expansion");
   const locale = useLocale();
   const stamp = useRef<HTMLDivElement>(null);
-  const status = t(result.endingStampCode);
+  const status = result.stampTitle ?? t(result.endingStampCode);
   const won = result.endingStampCode === "MASTER_NEGOTIATOR" || result.endingStampCode === "SURVIVOR";
   const reaction = comic(won ? "win" : "loss");
   const { loot, challengeScore, evidence } = result;
@@ -60,6 +62,7 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
         <p className="mt-1 text-sm">{evidence.filed
           ? e("receipt", { name: e(evidence.filed.id), round: evidence.filed.turnIndex + 1 })
           : e("unused")}</p>
+        {activation && <p className="mt-1 text-sm font-extrabold">{expansion(`activation.${activation}`)}</p>}
       </section>}
       <LootPanel loot={loot} holoFx={holoFx} motion={motion} />
       <TemplatePanel loot={loot} />
@@ -108,7 +111,7 @@ function ShareResultButton({ result, scenario }: { result: CompletedMatchResult;
     const url = new URL(`/${locale}/arena/${scenario.slug}`, window.location.origin);
     if (score === undefined) url.searchParams.set("stamp", result.endingStampCode);
     else url.search = challengeQuery(score);
-    const title = score === undefined ? t("shareTitle", { stamp: t(result.endingStampCode), scenario: scenario.title })
+    const title = score === undefined ? t("shareTitle", { stamp: result.stampTitle ?? t(result.endingStampCode), scenario: scenario.title })
       : p("shareTitle", { score, scenario: scenario.title });
     try {
       if (navigator.share) await navigator.share({ title, url: url.href });

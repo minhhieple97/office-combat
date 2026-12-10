@@ -5,14 +5,17 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { scenarioCategories, type ScenarioSummary } from "@/domain/entities/scenario.entity";
+import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import { Link } from "@/i18n/navigation";
 import { BossAvatar } from "@/modules/shared/BossAvatar";
 import { CheckoutDialog } from "@/modules/shared/CheckoutDialog";
 import { BottomNav, SiteHeader } from "@/modules/shared/SiteChrome";
 
-const filters = ["all", ...scenarioCategories] as const;
+const filterClass = "min-h-11 w-full rounded-xl border-2 border-brutal bg-card px-2 text-base font-bold text-card-foreground shadow-brutal sm:text-sm";
+
+function topicOf(scenario: ScenarioSummary) {
+  return scenario.topic ?? scenario.category;
+}
 
 function CaseCard({ scenario, featured, hasPro }: { scenario: ScenarioSummary; featured: boolean; hasPro: boolean }) {
   const t = useTranslations("Lobby");
@@ -33,6 +36,7 @@ function CaseCard({ scenario, featured, hasPro }: { scenario: ScenarioSummary; f
       <div className="flex flex-wrap items-center gap-2">
         <Badge className="bg-hard text-(--ink)">{t("survival", { rate: scenario.survivalRatePct })}</Badge>
         <Badge className="bg-background">{locked ? t("premium") : t("rounds")}</Badge>
+        {scenario.format && scenario.format !== "duel" && <Badge className="bg-background">{t(`formats.${scenario.format}`)}</Badge>}
       </div>
       {locked ? <CheckoutDialog /> : featured && <Button asChild><Link href={`/play/${scenario.slug}`}><Zap size={18} />{t("play")}</Link></Button>}
     </article>
@@ -42,8 +46,13 @@ function CaseCard({ scenario, featured, hasPro }: { scenario: ScenarioSummary; f
 export function LobbyView({ scenarios, hasPro }: { scenarios: ScenarioSummary[]; hasPro: boolean }) {
   const t = useTranslations("Lobby");
   const e = useTranslations("Evidence");
-  const [filter, setFilter] = useState("all");
-  const visible = scenarios.filter((scenario) => filter === "all" || filter === scenario.category);
+  const [format, setFormat] = useState("all");
+  const [topic, setTopic] = useState("all");
+  const formats = Array.from(new Set(scenarios.map((scenario) => scenario.format ?? "duel")));
+  const topics = Array.from(new Set(scenarios.map(topicOf)));
+  const visible = scenarios.filter((scenario) =>
+    (format === "all" || format === (scenario.format ?? "duel")) &&
+    (topic === "all" || topic === topicOf(scenario)));
   return (
     <>
       <SiteHeader actions={<CheckoutDialog compact initiallyPaid={hasPro} />} />
@@ -53,15 +62,27 @@ export function LobbyView({ scenarios, hasPro }: { scenarios: ScenarioSummary[];
           <p className="flex items-center gap-2 font-black"><Paperclip size={20} aria-hidden />{e("title")}</p>
           <p className="max-w-prose text-sm leading-snug">{e("brief")}</p>
         </section>
-        <Tabs value={filter} onValueChange={setFilter} className="mt-5">
-          <TabsList aria-label={t("dossiers")} className="mb-4 grid grid-cols-4 gap-1.5 sm:flex sm:gap-2">
-            {filters.map((key) => <TabsTrigger className="min-w-0 px-1 text-[.63rem] tracking-normal sm:px-3 sm:text-xs" key={key} value={key}>{t(key, { count: scenarios.length })}</TabsTrigger>)}
-          </TabsList>
-          <TabsContent value={filter} className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((scenario, index) => <CaseCard key={scenario.id} scenario={scenario} featured={index === 0} hasPro={hasPro} />)}
-            {visible.length === 0 && <p>{t("empty")}</p>}
-          </TabsContent>
-        </Tabs>
+        <div className="my-5 grid grid-cols-2 gap-3 sm:max-w-md">
+          <label className="grid min-w-0 gap-1">
+            <span className="dossier-label">{t("format")}</span>
+            <select value={format} onChange={(event) => setFormat(event.target.value)} className={filterClass}>
+              <option value="all">{t("allFormats")}</option>
+              {formats.map((value) => <option key={value} value={value}>{t(`formats.${value}`)}</option>)}
+            </select>
+          </label>
+          <label className="grid min-w-0 gap-1">
+            <span className="dossier-label">{t("topic")}</span>
+            <select value={topic} onChange={(event) => setTopic(event.target.value)} className={filterClass}>
+              <option value="all">{t("allTopics")}</option>
+              {topics.map((value) => <option key={value} value={value}>{t(`topics.${value}`)}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="sr-only" role="status">{t("caseCount", { count: visible.length })}</p>
+        <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {visible.map((scenario, index) => <CaseCard key={scenario.id} scenario={scenario} featured={index === 0} hasPro={hasPro} />)}
+          {visible.length === 0 && <p>{t("empty")}</p>}
+        </div>
       </main>
       <BottomNav current="dossiers" />
     </>

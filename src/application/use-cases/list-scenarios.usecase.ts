@@ -8,7 +8,7 @@ export class ListScenariosUseCase {
   constructor(private readonly scenarios: IScenarioRepository, private readonly cache: ICacheService) {}
 
   async execute({ locale, category }: z.infer<typeof listScenariosSchema>): Promise<ScenarioSummary[]> {
-    const cacheKey = `scenarios:${locale}:${category}`;
+    const cacheKey = `scenarios:v2:${locale}:${category}`;
     const cached = await this.cache.get<ScenarioSummary[]>(cacheKey).catch(() => null);
     if (cached !== null) return cached;
 

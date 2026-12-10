@@ -68,7 +68,7 @@ test("play three turns, reveal a thought, copy a reply and reopen durable loot",
   await expect(page.getByRole("link", { name: "Chơi tiếp" })).toHaveAttribute("href", "/vi/play/credit-stealer?rules=classic");
   await page.getByRole("link", { name: "Về sảnh" }).filter({ visible: true }).first().click();
   await page.getByRole("link", { name: "Tủ bí kíp" }).click();
-  await expect(page.getByText("Đã sưu tầm 1/3 bí kíp · 1/5 dấu mộc")).toBeVisible();
+  await expect(page.getByText("Đã sưu tầm 1/8 bí kíp · 1/5 dấu mộc")).toBeVisible();
   await page.reload();
   await page.getByRole("tab", { name: "Dấu mộc" }).click();
   const stamp = page.getByRole("listitem").filter({ hasText: "Cao thủ đàm phán" });

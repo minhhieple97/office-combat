@@ -5,8 +5,9 @@ import { evidenceIds, type EvidenceState } from '@/domain/entities/evidence.enti
 import { endingStamps, type ActiveMatch, type MatchOwnerKey, type MatchSession } from '@/domain/entities/match.entity';
 import type { IProgressRepository } from '@/domain/ports/progress.repository.port';
 import type { IMatchRepository } from '@/domain/ports/match.repository.port';
+import type { Locale } from '@/domain/value-objects/locale.vo';
 import type { AppDatabase } from '@/infrastructure/db/client';
-import { matchSessions, userUnlockedLoots } from '@/infrastructure/db/schema';
+import { matchSessions, scenarios, scenarioTranslations, userUnlockedLoots } from '@/infrastructure/db/schema';
 
 const historySchema = z.array(z.string());
 const endingStampSchema = z.enum(endingStamps);
@@ -28,6 +29,7 @@ function toMatch(row: typeof matchSessions.$inferSelect, ownerKey: MatchOwnerKey
     locale: row.locale,
     ruleset: row.ruleset,
     evidence: readEvidence(row.evidenceJson),
+    ...(row.loadoutPerk && { loadoutPerk: row.loadoutPerk }),
     currentTurnIndex: row.currentTurnIndex,
     stats: { goal: row.goalScore, rapport: row.rapportScore, boundary: row.boundaryScore },
     history: historySchema.parse(history),
@@ -66,6 +68,16 @@ export class D1MatchRepository implements IMatchRepository, IProgressRepository 
     return row ? toMatch(row, ownerKey) : null;
   }
 
+  async listLoadouts(ownerKey: MatchOwnerKey, locale: Locale) {
+    const rows = await this.db.select({ id: scenarios.id, title: scenarioTranslations.lootTitle, perk: scenarios.loadoutPerk })
+      .from(userUnlockedLoots)
+      .innerJoin(scenarios, eq(scenarios.id, userUnlockedLoots.scenarioId))
+      .innerJoin(scenarioTranslations, and(eq(scenarioTranslations.scenarioId, scenarios.id), eq(scenarioTranslations.locale, locale)))
+      .where(and(eq(userUnlockedLoots.ownerKey, ownerKey), eq(scenarios.published, true), isNotNull(scenarios.loadoutPerk)))
+      .orderBy(scenarios.sortOrder, scenarios.id);
+    return rows.flatMap(({ id, title, perk }) => perk ? [{ id, title, perk }] : []);
+  }
+
   async listLoot(ownerKey: MatchOwnerKey) {
     const rows = await this.db.select().from(userUnlockedLoots)
       .where(eq(userUnlockedLoots.ownerKey, ownerKey))
@@ -89,6 +101,7 @@ export class D1MatchRepository implements IMatchRepository, IProgressRepository 
       locale: match.locale,
       ruleset: match.ruleset,
       evidenceJson: match.evidence && JSON.stringify(match.evidence),
+      loadoutPerk: match.loadoutPerk ?? null,
       currentTurnIndex: match.currentTurnIndex,
       goalScore: match.stats.goal,
       rapportScore: match.stats.rapport,

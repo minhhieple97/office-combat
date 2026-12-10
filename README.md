@@ -45,8 +45,14 @@ Mở [http://localhost:8789/vi](http://localhost:8789/vi). Bật **Chỉ hiệu 
 | **#01 · Tin nhắn Zalo lúc 22:30** | Sếp gọi sửa slide ngoài giờ. Việc nào thật sự cần chốt tối nay? |
 | **#02 · Chị Vy nhận công trước phòng họp** | Phần phân tích của bạn vừa được người khác nhận công. Cả phòng đang nghe. |
 | **#03 · Lương đóng băng, KPI vẫn chạy** | Quản lý nhắc lại chuyện ngân sách, trong khi phạm vi công việc của bạn đã tăng. |
+| **#04 · CC cả công ty, giao mình em** | Giám đốc vào nhóm và hỏi ai chịu trách nhiệm chốt số. |
+| **#05 · Lịch 1:1 có sẵn đơn nghỉ** | HR mang bản đánh giá ghi ngày trước kỳ đo. |
+| **#06 · Sếp lỡ hứa với khách VIP** | Email gốc cho thấy khách chỉ cần một con số. |
+| **#07 · Quỹ team bao luôn tăng hai** | Phí phòng karaoke xuất hiện trên hóa đơn quỹ. |
+| **#08 · Ký hộ, có gì chị chịu** | Phiếu nhận hàng vừa bị từ chối vẫn hiện trong hệ thống. |
 
 - **Vào biên bản.** Từ hiệp hai, mỗi hồ sơ soi một chỉ số. Kẹp tối đa một bằng chứng mỗi trận vào lá đáp đã chọn. Mọi khách có Ghi chú đối chiếu. Bí Kíp mở thêm bằng chứng cho các trận tiếp theo.
+- **Đổi kèo và trang bị.** Hiệp hai của mỗi hồ sơ mới có một biến cố đổi dự báo điểm. Trang bị một Bí Kíp đã mở ở màn vào trận để tự mở X-Quang, đỡ Thiện cảm hoặc thêm điểm khi nộp bằng chứng. [Luật V4 và bảng cân bằng](docs/v4-scenario-expansion-decisions.md)
 - **Bắt bài.** Trong cả hai luật mới, đối thủ bắt theo kiểu lá bạn vừa đánh. Lặp kiểu bị trừ 22 điểm vào hiệu ứng của lá trên mỗi chỉ số. Chọn **Chơi Bắt bài** ở màn mở trận để chơi phiên bản dùng cho thử thách.
 - **Chốt trận.** Một chỉ số chạm 0 sẽ kết thúc ván. Khi cả ba đạt ít nhất 70, bạn nhận dấu **Cao thủ đàm phán**. Hoàn thành hồ sơ để mở Bí Kíp và mẫu câu liên quan, có thể sao chép cho chat hoặc email.
 - **Thách đồng nghiệp.** Trong luật Bắt bài, link chia sẻ mở cùng hồ sơ với mốc là chỉ số thấp nhất ở cuối ván. Ảnh xem trước của link có QR dẫn thẳng vào trận.
@@ -73,7 +79,7 @@ Next.js và OpenNext chạy giao diện và API trên Cloudflare Workers. Luật
 <summary><strong>Phiên chơi, API và lưu trữ</strong></summary>
 
 - Điều hướng trình duyệt tạo cookie khách HttpOnly trước khi chơi hoặc checkout. API client có thể nhận cookie bằng `POST /api/v1/matches` và gửi lại khi đánh bài hoặc dùng X-Quang. URL chơi giữ ID trận để cùng khách có thể tải lại hoặc chuyển ngôn ngữ. Slug hồ sơ dùng chung giữa hai ngôn ngữ.
-- `POST /api/v1/matches` nhận `ruleset` tùy chọn và mặc định `classic`. Trình duyệt mặc định tạo trận `evidence-v1`. Migration `0002_match_evidence.sql` thêm cột nullable lưu bằng chứng được cấp và lượt đã nộp. `POST /api/v1/matches/[id]/turn` nhận `evidenceId` tùy chọn cùng lá đáp.
+- `POST /api/v1/matches` nhận `ruleset` tùy chọn và mặc định `classic`. Trình duyệt mặc định dùng `evidence-v1` cho ba hồ sơ cũ và `evidence-v2` cho năm hồ sơ mới. Chọn Bí Kíp đã mở trước trận gửi thêm `loadoutId` và dùng `evidence-v2`. Migration `0002_match_evidence.sql` thêm cột nullable lưu bằng chứng được cấp và lượt đã nộp. `POST /api/v1/matches/[id]/turn` nhận `evidenceId` tùy chọn cùng lá đáp.
 - Lượt trùng hoặc đã cũ trả `409 INVALID_TURN`. D1 kiểm tra chủ phiên, trạng thái và số hiệp trước khi ghi. Chốt trận và cấp Bí Kíp chạy trong cùng batch. Khi chơi lại, dấu mạnh hơn mới thay dấu đã lưu.
 - Ba chỉ số được kẹp trong 0–100. Khi nhiều chỉ số cùng chạm 0, thứ tự chọn dấu là Mục tiêu, Thiện cảm, Vị thế. Sau khi xét điều kiện Cao thủ đàm phán, cùng thứ tự áp dụng cho mức dưới 30. Các ván còn lại nhận dấu **Sống sót**.
 - KV cache danh sách hồ sơ trong năm phút. D1 giới hạn mười lượt tổng hợp giọng mỗi IP mỗi phút, kể cả khi gọi đồng thời. KV cache các cửa sổ đã hết lượt.
@@ -87,7 +93,7 @@ Next.js và OpenNext chạy giao diện và API trên Cloudflare Workers. Luật
 
 - Điền ID của `DB` và `APP_KV` trong [wrangler.jsonc](wrangler.jsonc). Tạo hai bucket riêng tư `MEDIA_BUCKET` và `NEXT_INC_CACHE_R2_BUCKET`. Với D1 mới, chạy migration rồi nạp sáu bảng nội dung.
 - Đặt `TURNSTILE_SITE_KEY` trong Wrangler và `TURNSTILE_SECRET_KEY` dưới dạng Worker secret cho hostname production. Giữ `TURNSTILE_ALLOW_LOCAL` ở `false` hoặc để trống.
-- Ba hồ sơ seed đều miễn phí. Trước khi bật checkout live, chuẩn bị nội dung trả phí và cách khôi phục quyền. Đặt `SEPAY_BANK`, `SEPAY_ACCOUNT` và secret `SEPAY_WEBHOOK_SECRET`. Đăng ký webhook JSON có HMAC-SHA256 tới `/api/v1/webhooks/payment` cho cùng tài khoản nhận. Mã thanh toán dùng tiền tố `CSTC` và 20 ký tự chữ hoặc số. Thử chốt đơn và gửi lại webhook trong SePay Test Mode. [SePay webhook integration](https://developer.sepay.vn/en/sepay-webhooks/tich-hop-webhook)
+- Tám hồ sơ seed đều miễn phí. Trước khi bật checkout live, chuẩn bị nội dung trả phí và cách khôi phục quyền. Đặt `SEPAY_BANK`, `SEPAY_ACCOUNT` và secret `SEPAY_WEBHOOK_SECRET`. Đăng ký webhook JSON có HMAC-SHA256 tới `/api/v1/webhooks/payment` cho cùng tài khoản nhận. Mã thanh toán dùng tiền tố `CSTC` và 20 ký tự chữ hoặc số. Thử chốt đơn và gửi lại webhook trong SePay Test Mode. [SePay webhook integration](https://developer.sepay.vn/en/sepay-webhooks/tich-hop-webhook)
 - Cấu hình biến `CLOUDFLARE_ACCOUNT_ID` và secret `CLOUDFLARE_API_TOKEN` trong GitHub environment `production`. Khi phát hành, chạy workflow thủ công trên `main` với `deploy=true`, rồi kiểm tra startup và request CPU trên Cloudflare. [Workflow](.github/workflows/ci-cd.yml)
 
 Để nạp nội dung vào D1 production mới, xuất sáu bảng từ database local. Sắp xếp các lệnh `INSERT` để bảng cha được nạp trước bảng con. Wrangler xuất bảng theo thứ tự riêng, nên file xuất thẳng có thể bị D1 từ chối vì khóa ngoại.
@@ -121,35 +127,18 @@ Cài ZeroTTS 0.1.5 trong Python virtual environment và dùng FFmpeg hỗ trợ 
 ```sh
 python -m pip install zerotts==0.1.5
 python scripts/bake-voices-zerotts.py --manifest
-python scripts/bake-voices-zerotts.py --output baked-voices
 ```
 
-Script đọc seed D1 và tạo Opus mono 32 kbps dưới `baked-voices/voices/vi/`. Chỉ định `--model /path/to/model` để dùng model local. Block sau đồng bộ 51 clip vào R2 khi được phép phát hành. Nếu thiếu file đã bake, script phục hồi clip đã có trong R2 local trước khi upload.
+Để bake năm hồ sơ mới, chọn từng slug bằng `--scenario`. Script đọc seed D1 và tạo Opus mono 32 kbps dưới `baked-voices/voices/vi/`. Script bỏ qua clip đã có trên đĩa rồi in lệnh R2 cho các clip vừa tạo. Dùng `--model /path/to/model` để chọn model local hoặc `--limit 1` để thử với một clip còn thiếu.
 
-```bash
-(
-  set -euo pipefail
-  bucket=workplace-sparring-media
-  manifest=$(mktemp)
-  trap 'rm -f "$manifest"' EXIT
-  python3 scripts/bake-voices-zerotts.py --manifest | jq -r '.[].key' > "$manifest"
-  test "$(wc -l < "$manifest")" -eq 51
-  while IFS= read -r key; do
-    target="baked-voices/$key"
-    if [[ ! -s "$target" ]]; then
-      mkdir -p "${target%/*}"
-      pnpm exec wrangler r2 object get --local "$bucket/$key" --file "$target" </dev/null
-    fi
-    test -s "$target"
-  done < "$manifest"
-  while IFS= read -r key; do
-    pnpm exec wrangler r2 object put --remote "$bucket/$key" \
-      --file "baked-voices/$key" --content-type audio/ogg --cache-control "public, max-age=86400" </dev/null
-  done < "$manifest"
-)
+```sh
+mkdir -p .audit
+python scripts/bake-voices-zerotts.py --output baked-voices \
+  --scenario cc-all --scenario pip-trap --scenario vip-deadline \
+  --scenario team-fund --scenario rubber-stamp >> .audit/new-voice-uploads.sh
 ```
 
-Dùng `--local` thay `--remote` để thử route media trong preview. Các clip tiếng Anh có thể được bake riêng vào các key `voices/en/` đã khai báo trong dữ liệu.
+Giữ danh sách lệnh để dùng lại nếu upload gián đoạn. Đổi `--remote` thành `--local` trong lệnh R2 để thử route media ở preview. Các clip tiếng Anh có thể được bake riêng vào các key `voices/en/` đã khai báo trong dữ liệu.
 
 </details>
 

@@ -40,6 +40,15 @@ const sounds = {
     { from: 172, to: 48, seconds: 0.18, type: "triangle", gain: 0.21 },
     { from: 790, to: 310, seconds: 0.10, type: "square", gain: 0.043, delay: 0.06 },
   ],
+  twist: [
+    { from: 480, to: 220, seconds: 0.12, type: "triangle", gain: 0.12 },
+    { from: 170, to: 610, seconds: 0.15, type: "triangle", gain: 0.12, delay: 0.09 },
+    { from: 720, to: 690, seconds: 0.15, type: "sine", gain: 0.065, delay: 0.17 },
+  ],
+  loadout: [
+    { from: 640, to: 570, seconds: 0.08, type: "triangle", gain: 0.08 },
+    { from: 860, to: 1020, seconds: 0.14, type: "sine", gain: 0.10, delay: 0.05 },
+  ],
   file: [
     { from: 210, to: 53, seconds: 0.10, type: "triangle", gain: 0.23 },
     { from: 1420, to: 420, seconds: 0.08, type: "triangle", gain: 0.10, delay: 0.035 },

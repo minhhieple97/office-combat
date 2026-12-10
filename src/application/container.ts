@@ -57,10 +57,12 @@ export function createContainer(env: CloudflareEnv) {
 
   return {
     getCollection: new GetCollectionUseCase(matches, scenarios, payments),
+    listLoadouts: matches.listLoadouts.bind(matches),
     openCheckout: new OpenCheckoutUseCase(payments, scenarios, checkout),
     paymentStatus: (ownerKey: Parameters<typeof payments.hasAccess>[0]) => payments.hasAccess(ownerKey),
     turnstileSiteKey: allowLocalTurnstile && !config.TURNSTILE_SECRET_KEY ? undefined : config.TURNSTILE_SITE_KEY,
     listScenarios: new ListScenariosUseCase(scenarios, cache),
+    getScenario: scenarios.getById.bind(scenarios),
     startMatch: new StartMatchUseCase(scenarios, matches, turnstile, payments, audioUrl, matches),
     playCard: new PlayCardUseCase(scenarios, matches, audioUrl),
     revealXray: new RevealXrayUseCase(scenarios, matches),

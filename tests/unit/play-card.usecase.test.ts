@@ -4,15 +4,18 @@ import { PlayCardUseCase } from '@/application/use-cases/play-card.usecase';
 import { RevealXrayUseCase } from '@/application/use-cases/reveal-xray.usecase';
 import { ResumeMatchUseCase } from '@/application/use-cases/resume-match.usecase';
 import { StartMatchUseCase } from '@/application/use-cases/start-match.usecase';
+import type { Scenario } from '@/domain/entities/scenario.entity';
 import type { IMatchRepository } from '@/domain/ports/match.repository.port';
 import { InMemoryMatchRepository } from '@/infrastructure/repositories/memory/in-memory-match.repository';
 import { InMemoryScenarioRepository } from '@/infrastructure/repositories/memory/in-memory-scenario.repository';
 import { makeMatch, makeScenario, otherOwner, ownerKey } from './scenario.fixture';
 
-function setup({ premium = false, accessible = false, verified = true, earnedPlaybook = false } = {}) {
+function setup({ premium = false, accessible = false, verified = true, earnedPlaybook = false, content = {} }:
+  { premium?: boolean; accessible?: boolean; verified?: boolean; earnedPlaybook?: boolean; content?: Partial<Scenario> } = {}) {
   const scenario = makeScenario({
     isPremium: premium,
     introAudioKey: premium ? null : 'voices/vi/late-night-ping/intro.opus',
+    ...content,
   });
   const matches = new InMemoryMatchRepository();
   const scenarios = new InMemoryScenarioRepository([scenario]);
@@ -229,4 +232,77 @@ it('forecasts an attached move and reconstructs its settled journal', async () =
   await expect(play.execute({ ...move, turnIndex: 2, cardId: 'card-2-tactical' })).resolves.toMatchObject({
     evidence: { score: 68, filed: { id: 'notes', turnIndex: 1 } },
   });
+});
+
+it('uses only a playbook unlocked by the owner and only in the loadout ruleset', async () => {
+  const input = { ownerKey, scenarioId: 'late-night-ping', locale: 'vi', loadoutId: 'late-night-ping' } as const;
+  const { start } = setup({ earnedPlaybook: true });
+  await expect(start.execute({ ...input, ruleset: 'pressure-v1' })).rejects.toMatchObject({ code: 'INVALID_LOADOUT' });
+  await expect(start.execute({ ...input, ruleset: 'evidence-v1' })).rejects.toMatchObject({ code: 'INVALID_LOADOUT' });
+  await expect(start.execute({ ...input, ruleset: 'evidence-v2' })).rejects.toMatchObject({ code: 'INVALID_LOADOUT' });
+  await expect(setup().start.execute({ ...input, ruleset: 'evidence-v2' })).rejects.toMatchObject({ code: 'LOADOUT_LOCKED' });
+  const equipped = setup({ earnedPlaybook: true, content: { perk: 'read-room' } });
+  await expect(equipped.start.execute({ ...input, ruleset: 'evidence-v2' })).resolves.toMatchObject({ loadoutPerk: 'read-room' });
+  const other = setup({ earnedPlaybook: true, content: { id: 'other' } });
+  const crossDossier = { ...input, scenarioId: 'other', ruleset: 'evidence-v2' } as const;
+  await expect(other.start.execute(crossDossier)).rejects.toMatchObject({ code: 'INVALID_LOADOUT' });
+  vi.spyOn(other.scenarios, 'getById').mockResolvedValueOnce(other.scenario).mockResolvedValueOnce(makeScenario({ perk: 'cover' }));
+  await expect(other.start.execute(crossDossier)).resolves.toMatchObject({ loadoutPerk: 'cover' });
+});
+
+it('joins a second character in round two and reveals the thought only for the equipped match', async () => {
+  const witness = { npcType: 'hr', name: 'Lan' } as const;
+  const twist = { focus: 'rapport', style: 'soft', text: 'Lan asks who made the call.' } as const;
+  const { start, play, scenario } = setup({ earnedPlaybook: true, content: {
+    witness, twist, perk: 'read-room', format: 'group-chat', topic: 'scope', rulesetVersion: 'evidence-v2',
+  } });
+  const input = { ownerKey, scenarioId: scenario.id, locale: 'vi', ruleset: 'evidence-v2' } as const;
+  const equipped = await start.execute({ ...input, loadoutId: scenario.id });
+  expect(equipped.scenario).toMatchObject({ format: 'group-chat', topic: 'scope', rulesetVersion: 'evidence-v2' });
+  expect(equipped.turn).not.toHaveProperty('witness');
+  expect(equipped.turn).not.toHaveProperty('loadoutXray');
+  const opening = { ownerKey, turnIndex: 0, cardId: 'card-0-tactical' } as const;
+  const supported = await play.execute({ ...opening, id: equipped.matchId });
+  expect(supported).toMatchObject({ turn: { witness, twist, loadoutXray: 'Suy nghĩ 1-tactical', cards: expect.arrayContaining([
+    expect.objectContaining({ style: 'soft', impact: { goal: 17, rapport: 22, boundary: 2 } }),
+    expect.objectContaining({ style: 'hard', impact: { goal: 40, rapport: -23, boundary: 2 } }),
+  ]) } });
+  const unarmed = await start.execute(input);
+  const plain = await play.execute({ ...opening, id: unarmed.matchId });
+  expect(plain).toMatchObject({ turn: { witness, twist } });
+  if (plain.status !== 'in_progress') throw new Error('Opening unexpectedly ended.');
+  expect(plain.turn).not.toHaveProperty('loadoutXray');
+  const competitive = await start.execute({ ...input, ruleset: 'pressure-v1' });
+  const next = await play.execute({ ...opening, id: competitive.matchId });
+  if (next.status !== 'in_progress') throw new Error('Opening unexpectedly ended.');
+  expect(next.turn).not.toHaveProperty('twist');
+  expect(next.turn).not.toHaveProperty('loadoutXray');
+});
+
+it.each([
+  { perk: 'cover', style: 'hard', evidenceId: undefined, rapport: -9, boundary: 2 },
+  { perk: 'paper-trail', style: 'soft', evidenceId: 'notes', rapport: 12, boundary: 16 },
+] as const)('casts and rebuilds the exact $perk activation after resume', async ({ perk, style, evidenceId, rapport, boundary }) => {
+  const { start, play, matches, scenarios, scenario } = setup({ earnedPlaybook: true, content: { perk } });
+  const { matchId: id } = await start.execute({ ownerKey, scenarioId: scenario.id, locale: 'vi', ruleset: 'evidence-v2', loadoutId: scenario.id });
+  await play.execute({ id, ownerKey, turnIndex: 0, cardId: 'card-0-tactical' });
+  await expect(play.execute({ id, ownerKey, turnIndex: 1, cardId: `card-1-${style}`, evidenceId }))
+    .resolves.toMatchObject({ loadoutActivation: perk });
+  await expect(new ResumeMatchUseCase(scenarios, matches, () => null).execute(id, scenario.id, ownerKey, 'vi'))
+    .resolves.toMatchObject({ journal: [{ index: 0 }, { index: 1, loadoutActivation: perk, stats: { rapport, boundary } }] });
+  const final = await play.execute({ id, ownerKey, turnIndex: 2, cardId: 'card-2-tactical' });
+  expect(final).not.toHaveProperty('loadoutActivation');
+});
+
+it('resolves a localized stamp title and the completed turn activation', async () => {
+  const stampTitles = {
+    EMPTY_HANDED: 'No deal', BRIDGE_BURNER: 'Call ended', YES_MAN: 'Signed anyway',
+    SURVIVOR: 'Kept the file', MASTER_NEGOTIATOR: 'Terms signed',
+  };
+  const { start, play, scenario } = setup({ earnedPlaybook: true, content: { perk: 'paper-trail', stampTitles } });
+  const { matchId: id } = await start.execute({ ownerKey, scenarioId: scenario.id, locale: 'vi', ruleset: 'evidence-v2', loadoutId: scenario.id });
+  await play.execute({ id, ownerKey, turnIndex: 0, cardId: 'card-0-tactical' });
+  await play.execute({ id, ownerKey, turnIndex: 1, cardId: 'card-1-soft' });
+  await expect(play.execute({ id, ownerKey, turnIndex: 2, cardId: 'card-2-tactical', evidenceId: 'notes' }))
+    .resolves.toMatchObject({ endingStampCode: 'MASTER_NEGOTIATOR', stampTitle: 'Terms signed', loadoutActivation: 'paper-trail' });
 });

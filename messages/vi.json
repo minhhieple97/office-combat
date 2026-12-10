@@ -137,8 +137,28 @@
     "rounds": "3 hiệp đấu",
     "play": "Vào trận ngay",
     "premium": "Hồ sơ Pro",
-    "empty": "Chưa có hồ sơ cho mục này.",
-    "profile": "Hồ sơ đấu thủ"
+    "empty": "Không có hồ sơ khớp bộ lọc.",
+    "profile": "Hồ sơ đấu thủ",
+    "format": "Thể thức",
+    "topic": "Chủ đề",
+    "allFormats": "Mọi thể thức",
+    "allTopics": "Mọi chủ đề",
+    "caseCount": "{count} hồ sơ",
+    "formats": {
+      "duel": "Đối đáp",
+      "group-chat": "Nhóm chat",
+      "plot-twist": "Quay xe"
+    },
+    "topics": {
+      "boss": "Sếp tổng",
+      "traxanh": "Trà xanh",
+      "salary": "Lương & HR",
+      "scope": "Phạm vi việc",
+      "performance": "Đánh giá",
+      "deadline": "Hạn chót",
+      "culture": "Văn hóa",
+      "compliance": "Quy trình"
+    }
   },
   "Collection": {
     "heading": "Tủ Bí Kíp & Dấu Mộc",
@@ -147,7 +167,10 @@
     "stamps": "Dấu mộc",
     "locked": "Chưa mở khóa",
     "unlock": "Hoàn thành hồ sơ này để nhận.",
-    "stampHint": "Chơi các hồ sơ để mở thêm dấu mộc."
+    "stampHint": "Chơi các hồ sơ để mở thêm dấu mộc.",
+    "open": "Mở hồ sơ",
+    "openCase": "Mở hồ sơ {title}",
+    "loadout": "Khi trang bị · {effect}"
   },
   "Checkout": {
     "open": "Mở khóa Pro",
@@ -168,5 +191,24 @@
     "qr": "Mã VietQR thanh toán SePay",
     "qrError": "Không tải được mã QR. Dùng liên kết bên dưới.",
     "openQr": "Mở ảnh QR"
+  },
+  "Expansion": {
+    "witness": "Chứng kiến",
+    "twist": "Đổi kèo",
+    "twistTrade": "{style} +{bonus} {stat}. Giọng khác −{penalty}.",
+    "twistSticker": "ĐỔI KÈO!",
+    "loadout": "Mang một Bí Kíp",
+    "loadoutHint": "Chạm để trang bị. Chạm lần nữa để bỏ.",
+    "loadoutSticker": "BÍ KÍP RA TAY!",
+    "perks": {
+      "read-room": "Sang hiệp 2, tự lộ suy nghĩ X-Quang.",
+      "cover": "Hiệp 2, đỡ tối đa 8 điểm Thiện cảm bị mất.",
+      "paper-trail": "Khi nộp bằng chứng, cộng 5 vào chỉ số bị soi."
+    },
+    "activation": {
+      "read-room": "Bí Kíp lật tẩy",
+      "cover": "Bí Kíp đã đỡ đòn Thiện cảm.",
+      "paper-trail": "Bí Kíp đã cộng điểm khi nộp bằng chứng."
+    }
   }
 }

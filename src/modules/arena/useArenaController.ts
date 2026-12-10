@@ -22,6 +22,8 @@ export interface ArenaEffects {
   file: (target?: DOMRectReadOnly) => void;
   clip: (target: DOMRectReadOnly) => void;
   swing: (positive: boolean) => void;
+  twist: () => void;
+  loadout: (target: DOMRectReadOnly) => void;
 }
 
 function errorCode(error: unknown) {
@@ -29,7 +31,9 @@ function errorCode(error: unknown) {
 }
 
 export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx: ArenaEffects, resumed: ResumedMatch | null, ruleset: ArenaRuleset) {
-  const [state, setState] = useState<Match>(resumed?.status === "active" ? { ...resumed, thought: null } : resumed ?? { status: "ready" });
+  const [state, setState] = useState<Match>(() => resumed?.status === "active"
+    ? { ...resumed, thought: resumed.match.turn.loadoutXray ?? null }
+    : resumed ?? { status: "ready" });
   const [selected, setSelected] = useState<Card | null>(null);
   const [armed, setArmed] = useState<EvidenceId>();
   const [journal, setJournal] = useState<MatchJournalEntry[]>(resumed?.journal ?? []);
@@ -50,14 +54,18 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
     return () => { scope.abort(); soundManager.stopVoice(); };
   }, []);
 
-  function doAction(action: (signal: AbortSignal) => Promise<void>) {
+  function doAction(action: (signal: AbortSignal) => Promise<void>, onFailure?: (code: string) => void) {
     const scope = lifetime.current;
     if (locked.current || !scope || scope.signal.aborted) return false;
     locked.current = true;
     setError(undefined);
     setBusy(true);
     void action(scope.signal).catch((failure: unknown) => {
-      if (!scope.signal.aborted) setError(errorCode(failure));
+      if (!scope.signal.aborted) {
+        const code = errorCode(failure);
+        setError(code);
+        onFailure?.(code);
+      }
     }).finally(() => {
       locked.current = false;
       if (!scope.signal.aborted) setBusy(false);
@@ -65,11 +73,11 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
     return true;
   }
 
-  function start(token?: string) {
+  function start(token?: string, loadoutId?: string, onVerificationFailed?: () => void) {
     soundManager.unlock();
     return doAction(async (signal) => {
       const match = await api<StartMatchResult>("matches", {
-        ...jsonPost({ scenarioId: scenario.id, locale, ruleset, turnstileToken: token }), signal,
+        ...jsonPost({ scenarioId: scenario.id, locale, ruleset: loadoutId ? "evidence-v2" : ruleset, loadoutId, turnstileToken: token }), signal,
       });
       if (signal.aborted) return;
       const url = new URL(window.location.href);
@@ -79,9 +87,11 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
       setJournal([]);
       setSelected(null);
       setDelta(undefined);
-      setState({ status: "active", match, thought: null });
+      setState({ status: "active", match, thought: match.turn.loadoutXray ?? null });
       soundManager.playSfx(match.turn.npc.sfxTrigger ?? "zalo_ping");
       soundManager.playVoice(match.introAudioUrl, match.turn.npc.audioUrl);
+    }, (code) => {
+      if (code === "TURNSTILE_FAILED") onVerificationFailed?.();
     });
   }
 
@@ -126,29 +136,47 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
       const swing = Math.abs(change.goal) >= Math.abs(change.rapport) ? change.goal : change.rapport;
       const impact = Math.abs(swing) >= Math.abs(change.boundary) ? swing : change.boundary;
       setDelta(change);
-      setJournal((entries) => [...entries, { index: turn.turnIndex, title: card.shortTitle, stats: change, evidenceId: armed }]);
+      setJournal((entries) => [...entries, { index: turn.turnIndex, title: card.shortTitle, stats: change, evidenceId: armed,
+        loadoutActivation: result.loadoutActivation }]);
       setSelected(null);
       setArmed(undefined);
       if (armed) {
         fx.file(target);
         soundManager.playSfx("file");
       }
+      if (result.loadoutActivation) {
+        fx.loadout(target);
+        soundManager.playSfx("loadout");
+      }
       if (result.status === "completed") {
         setState({ status: "completed", result });
       } else {
-        setState({ status: "active", match: { ...state.match, stats: next, turn: result.turn }, thought: null });
-        if (Math.abs(impact) >= 10) fx.swing(impact > 0);
-        const { npc } = result.turn;
-        if (result.turn.hearing && turn.turnIndex === 0) {
-          fx.file();
-          soundManager.playSfx(npc.mood === "angry" ? "boss_slam" : "hearing");
-        } else if (!armed) {
-          const cue = npc.mood === "angry" ? "boss_slam" : npc.mood === "smug" ? "pressure" : npc.sfxTrigger;
-          soundManager.playSfx(cue ?? (impact <= -10 ? "fail" : card.style === "tactical" ? "success" : "card"));
-        }
-        soundManager.playVoice(npc.audioUrl);
+        setState({ status: "active", match: { ...state.match, stats: next, turn: result.turn }, thought: result.turn.loadoutXray ?? null });
+        reactToTurn(result.turn, card.style, impact, target);
       }
     });
+  }
+
+  function reactToTurn(turn: TurnView, style: Card["style"], impact: number, target: DOMRectReadOnly) {
+    const { npc, twist, loadoutXray, hearing } = turn;
+    if (twist) {
+      fx.twist();
+      soundManager.playSfx("twist");
+    } else {
+      if (Math.abs(impact) >= 10) fx.swing(impact > 0);
+      if (hearing && turn.turnIndex === 1) {
+        fx.file();
+        soundManager.playSfx(npc.mood === "angry" ? "boss_slam" : "hearing");
+      } else if (!armed) {
+        const cue = npc.mood === "angry" ? "boss_slam" : npc.mood === "smug" ? "pressure" : npc.sfxTrigger;
+        soundManager.playSfx(cue ?? (impact <= -10 ? "fail" : style === "tactical" ? "success" : "card"));
+      }
+    }
+    if (loadoutXray) {
+      fx.loadout(target);
+      soundManager.playSfx("loadout");
+    }
+    soundManager.playVoice(npc.audioUrl);
   }
 
   function toggleXray() {

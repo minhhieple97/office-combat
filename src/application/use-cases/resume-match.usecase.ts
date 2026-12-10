@@ -28,13 +28,14 @@ export class ResumeMatchUseCase {
       const card = scenario.cards.find(({ id }) => id === cardId);
       if (!card) return [];
       const evidenceId = filed?.turnIndex === index ? filed.id : undefined;
-      const next = ArenaStateMachine.project(scenario, { ...match, currentTurnIndex: index, stats: previous }, card, evidenceId);
-      const stats = statChange(previous, next);
-      previous = next;
-      return [{ index, title: card.shortTitle, stats, ...(evidenceId && { evidenceId }) }];
+      const projected = ArenaStateMachine.projectTurn(scenario, { ...match, currentTurnIndex: index, stats: previous }, card, evidenceId);
+      const stats = statChange(previous, projected.stats);
+      previous = projected.stats;
+      return [{ index, title: card.shortTitle, stats, ...(evidenceId && { evidenceId }),
+        ...(projected.loadoutActivation && { loadoutActivation: projected.loadoutActivation }) }];
     });
     if (match.status === 'completed') {
-      return { status: 'completed', result: this.completeMatch.execute(match, scenario.loot), journal };
+      return { status: 'completed', result: this.completeMatch.execute(match, scenario), journal };
     }
     return { status: 'active', match: await activeMatchView(scenario, match, this.audioUrl), journal };
   }

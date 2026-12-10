@@ -6,26 +6,35 @@ const mouth: Record<NpcMood, string> = {
   angry: "M25 44Q32 36 40 44", shocked: "M28 43a4 4 0 1 0 8 0a4 4 0 1 0-8 0", impressed: "M24 40Q32 51 41 40",
 };
 
-const hair: Record<NpcType, string> = {
-  boss: "M16 26C18 16 46 16 48 26",
-  traxanh: "M15 42V29a17 17 0 0 1 34 0v14l-5-5V28l-12-8-12 9v10z",
-  hr: "M15 27l5-12 25 3 4 10-9-5-14 2z",
+type Portrait = { hair: string; badge: string; glasses: "square" | "reaction"; witness: "earpiece" | "earring" | "round-glasses" };
+
+const portraits: Record<NpcType, Portrait> = {
+  boss: { hair: "M16 26C18 16 46 16 48 26", badge: "bg-primary", glasses: "square", witness: "earpiece" },
+  traxanh: { hair: "M15 42V29a17 17 0 0 1 34 0v14l-5-5V28l-12-8-12 9v10z", badge: "bg-rapport", glasses: "reaction", witness: "earring" },
+  hr: { hair: "M15 27l5-12 25 3 4 10-9-5-14 2z", badge: "bg-soft", glasses: "square", witness: "round-glasses" },
 };
 
-export function BossAvatar({ mood = "calm", type = "boss", className, animated = false }: {
-  mood?: NpcMood; type?: NpcType; className?: string; animated?: boolean;
+export function BossAvatar({ mood = "calm", type = "boss", className, animated = false, witness = false }: {
+  mood?: NpcMood; type?: NpcType; className?: string; animated?: boolean; witness?: boolean;
 }) {
-  const glasses = type !== "traxanh" || (animated && (mood === "smug" || mood === "shocked"));
+  const portrait = portraits[type];
+  const accessory = witness ? portrait.witness : undefined;
+  const glasses = portrait.glasses !== "reaction" || (animated && (mood === "smug" || mood === "shocked"));
+  const lensRadius = accessory === "round-glasses" ? 3.5 : 2;
   return (
     <span aria-hidden data-mood={animated ? mood : undefined} className={cn("grid size-16 shrink-0 place-items-center rounded-full border-[2.5px] border-brutal shadow-brutal",
-      mood === "angry" ? "bg-hard" : type === "traxanh" ? "bg-rapport" : type === "hr" ? "bg-soft" : "bg-primary", className)}>
+      mood === "angry" ? "bg-hard" : portrait.badge, className)}>
       <svg viewBox="0 0 64 64" className={cn("size-full", animated && "boss-face overflow-visible")} stroke="var(--ink)" strokeWidth="2.5" strokeLinecap="round">
         <circle className="boss-skin" cx="32" cy="34" r="18" fill={mood === "angry" ? "var(--avatar-rage)" : "var(--avatar-skin)"} />
-        <path d={hair[type]} fill="var(--ink)" stroke="none" />
-        {glasses && <g className="boss-glasses" fill="var(--paper)"><rect x="20" y="28" width="10" height="7" rx="2" /><rect x="34" y="28" width="10" height="7" rx="2" /><path d="M30 31h4" /></g>}
+        <path d={portrait.hair} fill="var(--ink)" stroke="none" />
+        {glasses && <g className="boss-glasses" fill="var(--paper)">
+          <rect x="20" y="28" width="10" height="7" rx={lensRadius} /><rect x="34" y="28" width="10" height="7" rx={lensRadius} /><path d="M30 31h4" />
+        </g>}
         <circle cx="25" cy="31.5" r="1.25" fill="var(--ink)" />
         <circle cx="39" cy="31.5" r="1.25" fill="var(--ink)" />
         <path className="boss-mouth" d={mouth[mood]} fill="none" />
+        {accessory === "earpiece" && <path d="M48 34h3v5l-7 4h-4" fill="none" />}
+        {accessory === "earring" && <circle cx="48" cy="42" r="2.5" fill="var(--primary)" />}
         <BossMoodDetails mood={mood} animated={animated} />
       </svg>
     </span>

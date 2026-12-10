@@ -24,9 +24,9 @@ describe('scenario list', () => {
     expect(first).toMatchObject([{ title: 'Late-night ping' }]);
     expect(first.at(0)).not.toHaveProperty('turns');
     await expect(useCase.execute(query)).resolves.toBe(rows);
-    expect(cache.get).toHaveBeenCalledWith('scenarios:en:boss');
+    expect(cache.get).toHaveBeenCalledWith('scenarios:v2:en:boss');
     expect(cache.put).toHaveBeenCalledOnce();
-    expect(cache.put).toHaveBeenCalledWith('scenarios:en:boss', rows, 300);
+    expect(cache.put).toHaveBeenCalledWith('scenarios:v2:en:boss', rows, 300);
   });
 
   it('can still query D1 via its port on KV outages', async () => {

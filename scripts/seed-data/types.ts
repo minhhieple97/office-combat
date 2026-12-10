@@ -1,4 +1,6 @@
 import type { scenarios, scenarioTurns, turnCards } from "../../src/infrastructure/db/schema";
+import type { EndingStamp } from "../../src/domain/entities/match.entity";
+import type { LoadoutPerk, NpcType, PlotTwist, ScenarioFormat, ScenarioTopic } from "../../src/domain/entities/scenario.entity";
 
 export const seedLocales = ["vi", "en"] as const;
 type Localized<T> = Record<(typeof seedLocales)[number], T>;
@@ -42,7 +44,15 @@ type Round<Trigger extends TurnRow["triggerStyle"]> = {
 };
 
 export type SeedScenario = {
-  scenario: Pick<ScenarioRow, "slug" | "code" | "category" | "npcType" | "survivalRatePct">;
+  scenario: Pick<ScenarioRow, "slug" | "code" | "category" | "npcType" | "survivalRatePct" | "initialGoal" | "initialRapport" | "initialBoundary">;
   copy: Localized<ScenarioCopy>;
   rounds: readonly [Round<"initial">, Round<CardStyle>, Round<CardStyle>];
+  expansion?: {
+    format: ScenarioFormat;
+    topic: ScenarioTopic;
+    perk: LoadoutPerk;
+    witness?: { npcType: NpcType; name: Localized<string> };
+    twist: Omit<PlotTwist, "text"> & { text: Localized<string> };
+    stampTitles: Localized<Record<EndingStamp, string>>;
+  };
 };

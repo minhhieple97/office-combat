@@ -2,7 +2,7 @@ import type { ArenaMotion } from "../arena-motion";
 
 export type CastTint = "--accent-tactical" | "--accent-hard" | "--accent-soft";
 type Tint = CastTint | "--accent-xray" | "--primary";
-type Kind = "cast" | "xray" | "stamp" | "holo" | "file" | "clip" | "swing";
+type Kind = "cast" | "xray" | "stamp" | "holo" | "file" | "clip" | "swing" | "twist" | "loadout";
 type Region = { x: number; y: number; w: number; h: number };
 type Particle = { vx: number; vy: number; angle: number; size: number };
 
@@ -25,6 +25,8 @@ const effects = {
   file: { ms: 650, chips: 12, tint: "--accent-hard" },
   clip: { ms: 560, chips: 8, tint: "--primary" },
   swing: { ms: 710, chips: 12, tint: "--accent-soft" },
+  twist: { ms: 780, chips: 15, tint: "--primary" },
+  loadout: { ms: 800, chips: 10, tint: "--accent-tactical" },
 } as const;
 
 const stickerFont = '900 17px "Be Vietnam Pro", sans-serif';
@@ -60,6 +62,8 @@ export class FxCanvasEngine {
   holo(target?: DOMRectReadOnly) { this.trigger("holo", target); }
   file(target: DOMRectReadOnly | undefined, label: string) { this.trigger("file", target, { label }); }
   clip(target: DOMRectReadOnly, label: string) { this.trigger("clip", target, { label }); }
+  twist(target: DOMRectReadOnly | undefined, label: string) { this.trigger("twist", target, { label }); }
+  loadout(target: DOMRectReadOnly | undefined, label: string) { this.trigger("loadout", target, { label }); }
   swing(target: DOMRectReadOnly | undefined, positive: boolean, label: string) {
     this.trigger("swing", target, { tint: positive ? "--accent-soft" : "--accent-hard", label });
   }
@@ -140,7 +144,7 @@ export class FxCanvasEngine {
     const originX = x + w / 2;
     const centerY = y + h / 2;
     if (strength > 0) this.paintBurst(ctx, effect, progress, strength, originX, centerY);
-    if (effect.sticker) this.paintSticker(ctx, effect, effect.sticker, progress, originX, centerY);
+    if (effect.sticker) this.paintSticker(ctx, effect, effect.sticker, progress, originX, centerY + (effect.kind === "loadout" ? 28 : 0));
   }
 
   private paintBurst(ctx: CanvasRenderingContext2D, effect: Effect, progress: number, strength: number, originX: number, centerY: number) {
@@ -166,8 +170,10 @@ export class FxCanvasEngine {
       ctx.strokeRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8);
       ctx.strokeRect(-w / 2 + 9, -h / 2 + 9, w - 18, h - 18);
       ctx.restore();
-    } else if (effect.kind === "stamp" || effect.kind === "swing") {
+    } else if (effect.kind === "stamp" || effect.kind === "swing" || effect.kind === "twist") {
       this.speedlines(ctx, centerX, centerY, progress, strength);
+    } else if (effect.kind === "loadout") {
+      this.passiveShine(ctx, centerX, centerY, progress, strength);
     } else {
       ctx.beginPath();
       ctx.arc(centerX, centerY, 8 + 95 * progress, 0, Math.PI * 2);
@@ -192,6 +198,17 @@ export class FxCanvasEngine {
       ctx.restore();
     }
     ctx.restore();
+  }
+
+  private passiveShine(ctx: CanvasRenderingContext2D, x: number, y: number, p: number, strength: number) {
+    const spread = 24 + 74 * p * strength;
+    ctx.beginPath();
+    ctx.moveTo(x, y - spread / 2);
+    ctx.lineTo(x + spread, y);
+    ctx.lineTo(x, y + spread / 2);
+    ctx.lineTo(x - spread, y);
+    ctx.closePath();
+    ctx.stroke();
   }
 
   private speedlines(ctx: CanvasRenderingContext2D, x: number, y: number, p: number, strength: number) {

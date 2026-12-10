@@ -6,8 +6,9 @@ import { applyDelta, type SurvivalStats } from '../value-objects/survival-stats.
 import { pressureDelta } from './pressure-rules';
 import { CardShuffler } from './card-shuffler';
 import { evidenceHearing, evidenceTrade } from './evidence-rules';
+import { applyExpansion, expansionScene } from './expansion-rules';
 
-type TurnContext = Pick<MatchSession, 'ruleset' | 'currentTurnIndex' | 'history' | 'stats' | 'evidence'>;
+type TurnContext = Pick<MatchSession, 'ruleset' | 'currentTurnIndex' | 'history' | 'stats' | 'evidence' | 'loadoutPerk'>;
 
 export class ArenaStateMachine {
   static cardForTurn(scenario: Scenario, match: ActiveMatch, cardId: string): Card {
@@ -42,17 +43,33 @@ export class ArenaStateMachine {
   }
 
   static project(scenario: Scenario, match: TurnContext, card: Card, evidenceId?: EvidenceId): SurvivalStats {
+    return this.projectTurn(scenario, match, card, evidenceId).stats;
+  }
+
+  static projectTurn(scenario: Scenario, match: TurnContext, card: Card, evidenceId?: EvidenceId) {
     const delta = pressureDelta(card, this.readStyle(scenario, match));
     const hearing = evidenceHearing(scenario.category, match.evidence, match.currentTurnIndex);
-    if (!hearing) return applyDelta(match.stats, delta);
-    const { focus, penalty } = hearing;
-    const trade = evidenceId ? evidenceTrade(evidenceId, focus) : { goal: 0, rapport: 0, boundary: 0 };
-    const combined = { goal: delta.goal + trade.goal, rapport: delta.rapport + trade.rapport, boundary: delta.boundary + trade.boundary };
-    combined[focus] -= penalty;
-    return applyDelta(match.stats, combined);
+    const combined = { ...delta };
+    if (hearing) {
+      const { focus, penalty } = hearing;
+      if (evidenceId) {
+        const trade = evidenceTrade(evidenceId, focus);
+        combined.goal += trade.goal;
+        combined.rapport += trade.rapport;
+        combined.boundary += trade.boundary;
+      }
+      combined[focus] -= penalty;
+    }
+    const { twist } = expansionScene(scenario, match);
+    const expansion = applyExpansion(combined, match, card.style, twist, evidenceId ? hearing?.focus : undefined);
+    return { stats: applyDelta(match.stats, expansion.delta), loadoutActivation: expansion.loadoutActivation };
   }
 
   static play(scenario: Scenario, match: ActiveMatch, card: Card, now: number, evidenceId?: EvidenceId): MatchSession {
+    return this.cast(scenario, match, card, now, evidenceId).match;
+  }
+
+  static cast(scenario: Scenario, match: ActiveMatch, card: Card, now: number, evidenceId?: EvidenceId) {
     let { evidence } = match;
     if (evidenceId) {
       if (!evidence || match.currentTurnIndex === 0 || evidence.filed || !evidence.available.includes(evidenceId)) {
@@ -60,13 +77,13 @@ export class ArenaStateMachine {
       }
       evidence = { ...evidence, filed: { id: evidenceId, turnIndex: match.currentTurnIndex } };
     }
-    const stats = this.project(scenario, match, card, evidenceId);
+    const { stats, loadoutActivation } = this.projectTurn(scenario, match, card, evidenceId);
     const currentTurnIndex = match.currentTurnIndex + 1;
     const next = { ...match, stats, currentTurnIndex, evidence, history: [...match.history, card.id] };
-    if (isKnockedOut(stats) || !scenario.cards.some((candidate) => candidate.turnIndex === currentTurnIndex)) {
-      return { ...next, status: 'completed', endingStampCode: selectEndingStamp(stats), completedAt: now };
-    }
-    return next;
+    const result: MatchSession = isKnockedOut(stats) || !scenario.cards.some((candidate) => candidate.turnIndex === currentTurnIndex)
+      ? { ...next, status: 'completed', endingStampCode: selectEndingStamp(stats), completedAt: now }
+      : next;
+    return { match: result, loadoutActivation };
   }
 }
 

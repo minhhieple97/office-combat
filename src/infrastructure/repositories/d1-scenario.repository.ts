@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { endingStamps } from '@/domain/entities/match.entity';
 
 import type { Scenario, ScenarioCategory, ScenarioSummary } from '@/domain/entities/scenario.entity';
 import type { IScenarioRepository } from '@/domain/ports/scenario.repository.port';
@@ -15,6 +16,9 @@ const summaryColumns = {
   code: scenarios.code,
   category: scenarios.category,
   npcType: scenarios.npcType,
+  rulesetVersion: scenarios.rulesetVersion,
+  format: scenarios.format,
+  topic: scenarios.topic,
   isPremium: scenarios.isPremium,
   survivalRatePct: scenarios.survivalRatePct,
   title: scenarioTranslations.title,
@@ -23,15 +27,21 @@ const summaryColumns = {
 };
 
 const lootBulletsSchema = z.array(z.string()).length(3);
+const stampTitlesSchema = z.record(z.enum(endingStamps), z.string());
+
+function summary({ topic, ...row }: Omit<ScenarioSummary, 'topic'> & { topic: ScenarioSummary['topic'] | null }): ScenarioSummary {
+  return { ...row, ...(topic && { topic }) };
+}
 
 export class D1ScenarioRepository implements IScenarioRepository {
   constructor(private readonly db: AppDatabase) {}
 
   async list(locale: Locale, category: ScenarioCategory | 'all'): Promise<ScenarioSummary[]> {
-    return this.db.select(summaryColumns).from(scenarios)
+    const rows = await this.db.select(summaryColumns).from(scenarios)
       .innerJoin(scenarioTranslations, and(eq(scenarios.id, scenarioTranslations.scenarioId), eq(scenarioTranslations.locale, locale)))
       .where(and(eq(scenarios.published, true), category === 'all' ? undefined : eq(scenarios.category, category)))
       .orderBy(scenarios.sortOrder, scenarios.id);
+    return rows.map(summary);
   }
 
   async getById(id: string, locale: Locale): Promise<Scenario | null> {
@@ -50,7 +60,7 @@ export class D1ScenarioRepository implements IScenarioRepository {
     const { scenario, translation } = row;
     const bullets: unknown = JSON.parse(translation.lootBulletsJson);
     return {
-      ...row.summary,
+      ...summary(row.summary),
       locale,
       initialStats: { goal: scenario.initialGoal, rapport: scenario.initialRapport, boundary: scenario.initialBoundary },
       introNarration: translation.introNarration,
@@ -64,6 +74,14 @@ export class D1ScenarioRepository implements IScenarioRepository {
       },
       turns,
       cards,
+      ...(scenario.loadoutPerk && { perk: scenario.loadoutPerk }),
+      ...(scenario.witnessNpcType && translation.witnessName && {
+        witness: { name: translation.witnessName, npcType: scenario.witnessNpcType },
+      }),
+      ...(scenario.twistFocus && scenario.twistStyle && {
+        twist: { focus: scenario.twistFocus, style: scenario.twistStyle, text: translation.twistText ?? undefined },
+      }),
+      ...(translation.stampTitlesJson && { stampTitles: stampTitlesSchema.parse(JSON.parse(translation.stampTitlesJson)) }),
     };
   }
 

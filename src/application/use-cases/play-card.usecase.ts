@@ -27,12 +27,12 @@ export class PlayCardUseCase {
     if (!scenario) throw new ScenarioNotFoundError();
 
     const card = ArenaStateMachine.cardForTurn(scenario, match, cardId);
-    const next = ArenaStateMachine.play(scenario, match, card, Date.now(), evidenceId);
+    const { match: next, loadoutActivation } = ArenaStateMachine.cast(scenario, match, card, Date.now(), evidenceId);
     const result: PlayCardResult = next.status === 'completed'
-      ? this.completeMatch.execute(next, scenario.loot)
+      ? this.completeMatch.execute(next, scenario)
       : { matchId: id, stats: next.stats, status: next.status, turn: await turnView(scenario, next, this.audioUrl) };
 
     if (!await this.matches.commitTurn(next, turnIndex)) throw new InvalidTurnError();
-    return result;
+    return { ...result, ...(loadoutActivation && { loadoutActivation }) };
   }
 }

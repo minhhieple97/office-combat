@@ -59,4 +59,11 @@ test("collection reads only the owner, keeps earned stamp codes and uses locale-
   });
   expect(progress.listLoot).toHaveBeenCalledWith(ownerKey);
   expect(lookup).toHaveBeenCalledWith(slug, "en");
+  lookup.mockResolvedValueOnce(makeScenario({ perk: "cover", stampTitles: {
+    EMPTY_HANDED: "No deal", BRIDGE_BURNER: "Call ended", YES_MAN: "Signed anyway",
+    SURVIVOR: "Kept the file", MASTER_NEGOTIATOR: "Terms signed",
+  } }));
+  await expect(collection.execute("en", ownerKey)).resolves.toMatchObject({
+    cards: [{ perk: "cover", stampTitle: "Kept the file", stamp: "SURVIVOR" }],
+  });
 });

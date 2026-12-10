@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowLeft, Eye, Zap } from "lucide-react";
+import { ArrowLeft, BookOpen, Eye } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import type { ResumedMatch } from "@/application/dtos/match.dto";
+import { Suspense, useCallback, useEffect, useRef } from "react";
+import type { MatchJournalEntry, ResumedMatch } from "@/application/dtos/match.dto";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { repeatPenalty } from "@/domain/engine/pressure-rules";
 import type { ArenaRuleset } from "@/domain/entities/match.entity";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import type { Locale } from "@/domain/value-objects/locale.vo";
@@ -17,28 +16,26 @@ import { LocaleSwitcher } from "@/modules/shared/LocaleSwitcher";
 import { ThemeToggle } from "@/modules/shared/ThemeToggle";
 import { SiteHeader } from "@/modules/shared/SiteChrome";
 import { useArenaMotion } from "./arena-motion";
+import { ArenaOpening } from "./ArenaOpening";
 import { BossStage } from "./BossStage";
-import { EvidenceBrief, EvidencePanel } from "./EvidencePanel";
+import { EvidencePanel } from "./EvidencePanel";
 import { FxCanvasEngine } from "./canvas/fx-canvas-engine";
+import type { LoadoutOption } from "./LoadoutPicker";
 import { PressureNotice } from "./PressureNotice";
 import { ResultView } from "./ResultView";
 import { meters, SurvivalMeters } from "./SurvivalMeters";
 import { TacticalHand } from "./TacticalHand";
-import { Turnstile } from "./Turnstile";
 import { useArenaController } from "./useArenaController";
 
-export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, unavailable, ruleset, target }: {
+export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, unavailable, ruleset, target, loadoutOptions }: {
   scenario: ScenarioSummary; locale: Locale; siteKey?: string; nextSlug?: string; resumed: ResumedMatch | null; unavailable: boolean;
-  ruleset: ArenaRuleset; target?: number;
+  ruleset: ArenaRuleset; target?: number; loadoutOptions: readonly LoadoutOption[];
 }) {
   const t = useTranslations("Arena");
   const comic = useTranslations("Comic");
   const l = useTranslations("Lobby");
-  const p = useTranslations("Pressure");
-  const e = useTranslations("Evidence");
+  const expansion = useTranslations("Expansion");
   const site = useTranslations("Site");
-  const [token, setToken] = useState("");
-  const [verificationAttempt, setVerificationAttempt] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const speech = useRef<HTMLDivElement>(null);
   const fx = useRef<FxCanvasEngine | null>(null);
@@ -51,6 +48,8 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
     clip: (target) => fx.current?.clip(target, comic("clip")),
     file: (target) => fx.current?.file(target ?? speech.current?.getBoundingClientRect(), comic(target ? "file" : "hearing")),
     swing: (positive) => fx.current?.swing(speech.current?.getBoundingClientRect(), positive, comic(positive ? "win" : "loss")),
+    twist: () => fx.current?.twist(speech.current?.getBoundingClientRect(), expansion("twistSticker")),
+    loadout: (target) => fx.current?.loadout(target, expansion("loadoutSticker")),
   }, resumed, ruleset);
   const active = game.state.status === "active" ? game.state : null;
   const readStyle = active?.match.turn.readStyle;
@@ -59,6 +58,7 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
   const round = active ? active.match.turn.turnIndex + 1 : game.journal.length;
   const shake = active?.match.turn.npc.shouldShake;
   const handLocked = !game.interactive || game.busy || game.error === "INVALID_TURN";
+  const lastActivation = game.journal.at(-1)?.loadoutActivation;
 
   useEffect(() => {
     if (!canvas.current) return;
@@ -74,17 +74,6 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
   useEffect(() => {
     if (shake && motion === "full") navigator.vibrate?.(35);
   }, [shake, round, motion]);
-
-  useEffect(() => {
-    if (game.error === "TURNSTILE_FAILED" && siteKey) {
-      setToken("");
-      setVerificationAttempt((attempt) => attempt + 1);
-    }
-  }, [game.error, siteKey]);
-
-  function start() {
-    game.start(token || undefined);
-  }
 
   return (
     <>
@@ -107,58 +96,55 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
               : game.error === "TURNSTILE_FAILED" ? t("verificationFailed") : site("error")}
           </section>}
           {unavailable && game.state.status === "ready" && <p role="status" className="brutal-panel p-3 text-sm">{t("unavailable")}</p>}
-          {game.state.status === "ready" && <section className="brutal-panel grid gap-3 p-4">
-            <Badge className="bg-primary text-primary-foreground">{t("intro")}</Badge>
-            <h1 className="text-xl font-black">{scenario.title}</h1>
-            <p className="text-sm leading-relaxed">{scenario.subtitle}</p>
-            {ruleset === "evidence-v1" && <EvidenceBrief />}
-            {ruleset === "pressure-v1" && <div className="rounded-xl border-[2.5px] border-brutal bg-background p-3">
-              <h2 className="dossier-label">{target === undefined ? p("title") : p("target", { score: target })}</h2>
-              <p className="mt-1 text-sm leading-snug">{p("intro", { penalty: repeatPenalty })}</p>
-            </div>}
-            {siteKey && <Turnstile key={verificationAttempt} siteKey={siteKey} onToken={setToken} />}
-            <Button disabled={!game.interactive || game.busy || (!!siteKey && !token)} onClick={start}>
-              <Zap size={19} />{game.busy ? t("starting") : t("start")}
-            </Button>
-            {target === undefined && <div className="flex flex-wrap justify-center gap-x-4 text-xs font-extrabold underline underline-offset-4">
-              {ruleset !== "classic" && <Link className="flex min-h-11 items-center" href={`/play/${scenario.slug}?rules=classic`}>{p("classic")}</Link>}
-              {ruleset !== "pressure-v1" && <Link className="flex min-h-11 items-center" href={`/play/${scenario.slug}?rules=pressure-v1`}>{p("newRules")}</Link>}
-              {ruleset !== "evidence-v1" && <Link className="flex min-h-11 items-center" href={`/play/${scenario.slug}`}>{e("title")}</Link>}
-            </div>}
-          </section>}
+          {game.state.status === "ready" && <ArenaOpening scenario={scenario} ruleset={ruleset} target={target} siteKey={siteKey}
+            loadoutOptions={loadoutOptions} interactive={game.interactive} busy={game.busy} start={game.start} />}
           {active && <>
             <div className="min-[1000px]:hidden"><SurvivalMeters stats={active.match.stats} risk={game.risk} delta={game.delta} round={round} /></div>
-            <BossStage npc={active.match.turn.npc} scenario={scenario} thought={active.thought} speechRef={speech} />
-            {round === 1 && active.match.ruleset !== "evidence-v1" && <p className="px-1 text-xs leading-relaxed">{active.match.introNarration}</p>}
+            <BossStage turn={active.match.turn} scenario={scenario} thought={active.thought} speechRef={speech} motion={motion} />
+            {round === 1 && !active.match.ruleset.startsWith("evidence-") && <p className="px-1 text-xs leading-relaxed">{active.match.introNarration}</p>}
+            {lastActivation ? <p role="status" className="flex items-center gap-1.5 rounded-lg border-2 border-brutal border-s-[5px] border-s-tactical bg-card px-2 py-1.5 text-xs font-extrabold">
+              <BookOpen size={15} aria-hidden />{expansion(`activation.${lastActivation}`)}
+            </p> : active.match.loadoutPerk && round === 1 && <p className="flex items-center gap-1.5 px-1 text-xs">
+              <BookOpen size={15} aria-hidden className="shrink-0" />{expansion(`perks.${active.match.loadoutPerk}`)}
+            </p>}
             {readStyle && (hearing
               ? <EvidencePanel hearing={hearing} readStyle={readStyle} armed={game.armed} busy={handLocked} toggle={game.toggleEvidence} />
-              : <PressureNotice readStyle={readStyle} category={scenario.category} turnIndex={active.match.turn.turnIndex} />)}
+              : <PressureNotice readStyle={readStyle} category={scenario.rulesetVersion === "evidence-v2" ? undefined : scenario.category}
+                turnIndex={active.match.turn.turnIndex} />)}
             <TacticalHand readStyle={readStyle} cards={active.match.turn.cards} selected={game.selected} armed={game.armed}
               motion={motion} pressured={!!(readStyle || shake)}
               forecast={game.forecast} busy={handLocked} preview={game.preview} cast={game.cast} />
           </>}
           {game.state.status === "completed" && <ResultView result={game.state.result} target={target} scenario={scenario} nextSlug={nextSlug}
-            motion={motion} stampFx={stampFx} holoFx={holoFx} />}
+            motion={motion} activation={game.journal.findLast((entry) => entry.loadoutActivation)?.loadoutActivation} stampFx={stampFx} holoFx={holoFx} />}
         </div>
-        <aside className="hidden min-w-0 space-y-4 min-[1000px]:block">
-          <section className="brutal-panel grid gap-3 p-4">
-            <h2 className="dossier-label">{t("journal")}</h2>
-            {game.journal.length === 0 && <p className="text-sm">{t("journalEmpty")}</p>}
-            <ol className="grid gap-3">
-              {game.journal.map((entry) => <li key={entry.index} className="rounded-xl border-2 border-brutal bg-background p-2">
-                <span className="dossier-label">{t("turn", { number: entry.index + 1 })}</span>
-                <p className="my-1 text-sm font-extrabold">{entry.title}</p>
-                {entry.evidenceId && <p className="my-1 text-xs font-bold">{e("journal", { name: e(entry.evidenceId) })}</p>}
-                {meters.map(({ key }) => <p key={key} className="flex justify-between gap-1 text-xs"><span>{t(key)}</span>
-                  <span className="font-mono">{entry.stats[key] > 0 ? "+" : ""}{entry.stats[key]}</span></p>)}
-              </li>)}
-            </ol>
-          </section>
-        </aside>
+        <ArenaJournal journal={game.journal} />
       </main>
       <canvas ref={canvas} aria-hidden className="pointer-events-none fixed inset-0 z-30 h-full w-full" />
     </>
   );
+}
+
+function ArenaJournal({ journal }: { journal: MatchJournalEntry[] }) {
+  const t = useTranslations("Arena");
+  const e = useTranslations("Evidence");
+  const expansion = useTranslations("Expansion");
+  return <aside className="hidden min-w-0 space-y-4 min-[1000px]:block">
+    <section className="brutal-panel grid gap-3 p-4">
+      <h2 className="dossier-label">{t("journal")}</h2>
+      {journal.length === 0 && <p className="text-sm">{t("journalEmpty")}</p>}
+      <ol className="grid gap-3">
+        {journal.map((entry) => <li key={entry.index} className="rounded-xl border-2 border-brutal bg-background p-2">
+          <span className="dossier-label">{t("turn", { number: entry.index + 1 })}</span>
+          <p className="my-1 text-sm font-extrabold">{entry.title}</p>
+          {entry.evidenceId && <p className="my-1 text-xs font-bold">{e("journal", { name: e(entry.evidenceId) })}</p>}
+          {entry.loadoutActivation && <p className="my-1 text-xs font-bold">{expansion(`activation.${entry.loadoutActivation}`)}</p>}
+          {meters.map(({ key }) => <p key={key} className="flex justify-between gap-1 text-xs"><span>{t(key)}</span>
+            <span className="font-mono">{entry.stats[key] > 0 ? "+" : ""}{entry.stats[key]}</span></p>)}
+        </li>)}
+      </ol>
+    </section>
+  </aside>;
 }
 
 function ArenaChrome({ round, active, thought, busy, toggleXray }: {

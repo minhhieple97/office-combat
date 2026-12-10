@@ -1,5 +1,6 @@
 import { getContainer } from "@/application/container";
 import { GET as getCollection } from "@/app/api/v1/collection/route";
+import { POST as createMatch } from "@/app/api/v1/matches/route";
 import { env } from "cloudflare:workers";
 import { expect, test } from "vitest";
 import { z } from "zod";
@@ -246,5 +247,55 @@ test("pressure survives concurrent turns and a locale change with one committed 
   const finish = await game.play(cardId(next.turn, "tactical"), 2);
   expect(await finish.json()).toMatchObject({
     ok: true, data: { challengeScore: 81, stats: { goal: 98, rapport: 81, boundary: 82 } },
+  });
+});
+
+test("a playbook earned in the original dossier unlocks a localized reveal in an owned expansion match", async () => {
+  const { response, cookie } = await openGuestMatch();
+  const start = await data(response, startResult);
+  const legacy = matchActions(start.matchId, cookie);
+  const second = await data(await legacy.play(cardId(start.turn, "tactical"), 0), nextResult);
+  const third = await data(await legacy.play(cardId(second.turn, "tactical"), 1), nextResult);
+  expect((await legacy.play(cardId(third.turn, "tactical"), 2)).ok).toBe(true);
+
+  const input = { scenarioId: "cc-all", loadoutId: "late-night-ping", ruleset: "evidence-v2" };
+  const stranger = await openGuestMatch();
+  const open = (body: unknown, guest: string) => createMatch(post("/api/v1/matches", body, { cookie: guest }));
+  await expectError(await open(input, stranger.cookie), 403, "LOADOUT_LOCKED");
+  await expectError(await open({ ...input, ruleset: "pressure-v1" }, cookie), 400, "INVALID_LOADOUT");
+
+  const match = await open(input, cookie);
+  expect(match.status).toBe(201);
+  const active = await data(match, startResult);
+  expect(active).toMatchObject({ ruleset: "evidence-v2", loadoutPerk: "read-room", introAudioUrl: null });
+  expect(active.turn).not.toHaveProperty("loadoutXray");
+  const game = matchActions(active.matchId, cookie);
+  const joined = await data(await game.play(cardId(active.turn, "tactical"), 0), nextResult);
+  expect(joined.turn).toMatchObject({
+    witness: { name: "Giám đốc Lan" }, twist: { style: "hard", focus: "boundary" }, loadoutXray: expect.any(String),
+    npc: { audioUrl: null }, cards: expect.arrayContaining([expect.objectContaining({ audioUrl: null })]),
+  });
+  expect(joined.turn.npc).not.toHaveProperty("xrayThought");
+  const row = await env.DB.prepare("SELECT ruleset, loadout_perk, guest_token_hash FROM match_sessions WHERE id = ?")
+    .bind(active.matchId).first();
+  expect(row).toMatchObject({ ruleset: "evidence-v2", loadout_perk: "read-room" });
+  const hash = z.object({ guest_token_hash: z.string() }).parse(row).guest_token_hash;
+  const { resumeMatch } = await getContainer();
+  const resumed = await resumeMatch.execute(active.matchId, "cc-all", `guest:${hash}`, "en");
+  expect(resumed).toMatchObject({ match: { loadoutPerk: "read-room", turn: {
+    witness: { name: "Lan, the director" }, loadoutXray: expect.any(String),
+  } } });
+  const localizedTurn = z.object({ loadoutXray: z.string() });
+  if (resumed?.status !== "active") throw new Error("Could not resume the equipped match.");
+  expect(localizedTurn.parse(resumed.match.turn).loadoutXray).not.toBe(localizedTurn.parse(joined.turn).loadoutXray);
+  const forecast = z.object({ style: z.string(), impact: z.object({ goal: z.number(), rapport: z.number(), boundary: z.number() }) });
+  const expected = forecast.parse(resumed.match.turn.cards.find((card) => card.style === "hard")).impact;
+  const roundThree = await data(await game.play(cardId(joined.turn, "hard"), 1), nextResult);
+  expect(roundThree.turn).not.toHaveProperty("twist");
+  expect(roundThree.turn).not.toHaveProperty("loadoutXray");
+  const after = await resumeMatch.execute(active.matchId, "cc-all", `guest:${hash}`, "en");
+  expect(after?.journal[1]?.stats).toEqual(expected);
+  expect(await (await game.play(cardId(roundThree.turn, "soft"), 2)).json()).toMatchObject({
+    data: { status: "completed", stampTitle: expect.any(String) },
   });
 });

@@ -12,8 +12,13 @@ import { creditStealer } from "./seed-data/credit-stealer";
 import { lateNightPing } from "./seed-data/late-night-ping";
 import { salaryFreeze } from "./seed-data/salary-freeze";
 import { seedLocales, type CardStyle, type SeedScenario } from "./seed-data/types";
+import { expansionScenarios } from "./scenario-expansion";
+import type { LoadoutPerk } from "../src/domain/entities/scenario.entity";
 
-export const seedScenarios: readonly SeedScenario[] = [lateNightPing, creditStealer, salaryFreeze];
+export const seedScenarios: readonly SeedScenario[] = [lateNightPing, creditStealer, salaryFreeze, ...expansionScenarios];
+const legacyPerks = new Map<string, LoadoutPerk>([
+  ["late-night-ping", "read-room"], ["credit-stealer", "cover"], ["salary-freeze", "paper-trail"],
+]);
 const styles = ["hard", "soft", "tactical"] as const satisfies readonly CardStyle[];
 
 const cardStyle = {
@@ -43,7 +48,7 @@ function excluded(columns: Record<string, { name: string }>, preserve: readonly 
   );
 }
 
-function seedScenarioCopy(db: AppDatabase, { scenario, copy }: SeedScenario) {
+function seedScenarioCopy(db: AppDatabase, { scenario, copy, expansion }: SeedScenario) {
   const rows = seedLocales.map((locale) => {
     const { lootBullets, ...translation } = copy[locale];
     return {
@@ -52,6 +57,9 @@ function seedScenarioCopy(db: AppDatabase, { scenario, copy }: SeedScenario) {
       locale,
       introAudioKey: audioKey(locale, scenario.slug, "intro"),
       lootBulletsJson: JSON.stringify(lootBullets),
+      witnessName: expansion?.witness?.name[locale] ?? null,
+      twistText: expansion?.twist.text[locale] ?? null,
+      stampTitlesJson: expansion ? JSON.stringify(expansion.stampTitles[locale]) : null,
     };
   });
 
@@ -136,11 +144,19 @@ function seedCard(db: AppDatabase, slug: string, round: Round, turnIndex: number
 }
 
 async function seedScenario(db: AppDatabase, story: SeedScenario, sortOrder: number) {
-  const { slug } = story.scenario;
+  const { scenario, expansion } = story;
+  const { slug } = scenario;
   const [opening, ...followups] = story.rounds;
   await db.batch([
     db.insert(scenarios).values({
       ...story.scenario, id: slug, sortOrder, createdAt: Date.now(),
+      rulesetVersion: expansion ? "evidence-v2" : "evidence-v1",
+      format: expansion?.format ?? "duel",
+      topic: expansion?.topic ?? null,
+      loadoutPerk: expansion?.perk ?? legacyPerks.get(slug) ?? null,
+      witnessNpcType: expansion?.witness?.npcType ?? null,
+      twistFocus: expansion?.twist.focus ?? null,
+      twistStyle: expansion?.twist.style ?? null,
     }).onConflictDoUpdate({
       target: scenarios.id,
       set: excluded(getTableColumns(scenarios), ["id", "createdAt"]),

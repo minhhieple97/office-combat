@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import { arenaRulesets } from "@/domain/entities/match.entity";
+import { loadoutPerks, npcTypes, scenarioFormats, scenarioRulesetVersions, scenarioTopics, statKeys } from "@/domain/entities/scenario.entity";
 
 const locales = ["vi", "en"] as const;
 const styles = ["hard", "soft", "tactical"] as const;
@@ -12,7 +13,14 @@ export const scenarios = sqliteTable("scenarios", {
   slug: text("slug").notNull().unique(),
   code: text("code").notNull(),
   category: text("category", { enum: ["boss", "traxanh", "salary"] }).notNull(),
-  npcType: text("npc_type", { enum: ["boss", "traxanh", "hr"] }).notNull(),
+  npcType: text("npc_type", { enum: npcTypes }).notNull(),
+  rulesetVersion: text("ruleset_version", { enum: scenarioRulesetVersions }).notNull().default("evidence-v1"),
+  format: text("format", { enum: scenarioFormats }).notNull().default("duel"),
+  topic: text("topic", { enum: scenarioTopics }),
+  loadoutPerk: text("loadout_perk", { enum: loadoutPerks }),
+  witnessNpcType: text("witness_npc_type", { enum: npcTypes }),
+  twistFocus: text("twist_focus", { enum: statKeys }),
+  twistStyle: text("twist_style", { enum: styles }),
   isPremium: integer("is_premium", { mode: "boolean" }).notNull().default(false),
   survivalRatePct: integer("survival_rate_pct").notNull().default(15),
   initialGoal: integer("initial_goal").notNull().default(50),
@@ -29,6 +37,9 @@ export const scenarioTranslations = sqliteTable("scenario_translations", {
   title: text("title").notNull(),
   subtitle: text("subtitle").notNull(),
   npcName: text("npc_name").notNull(),
+  witnessName: text("witness_name"),
+  twistText: text("twist_text"),
+  stampTitlesJson: text("stamp_titles_json"),
   introNarration: text("intro_narration").notNull(),
   introAudioKey: text("intro_audio_key"),
   lootBookRef: text("loot_book_ref").notNull(),
@@ -95,6 +106,7 @@ export const matchSessions = sqliteTable("match_sessions", {
   locale: text("locale", { enum: locales }).notNull().default("vi"),
   ruleset: text("ruleset", { enum: arenaRulesets }).notNull().default("classic"),
   evidenceJson: text("evidence_json"),
+  loadoutPerk: text("loadout_perk", { enum: loadoutPerks }),
   currentTurnIndex: integer("current_turn_index").notNull().default(0),
   goalScore: integer("goal_score").notNull(),
   rapportScore: integer("rapport_score").notNull(),
