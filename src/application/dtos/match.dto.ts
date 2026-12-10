@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { ArenaStateMachine } from '../../domain/engine/arena-state-machine';
-import type { ActiveMatch, EndingStamp } from '../../domain/entities/match.entity';
-import { scenarioSummary, type Card, type LootCard, type Scenario, type ScenarioSummary, type ScenarioTurn } from '../../domain/entities/scenario.entity';
+import { pressureDelta } from '../../domain/engine/pressure-rules';
+import { arenaRulesets, type ActiveMatch, type EndingStamp } from '../../domain/entities/match.entity';
+import { scenarioSummary, type Card, type CardStyle, type LootCard, type Scenario, type ScenarioSummary, type ScenarioTurn } from '../../domain/entities/scenario.entity';
 import { locales, type Locale } from '../../domain/value-objects/locale.vo';
-import type { SurvivalStats } from '../../domain/value-objects/survival-stats.vo';
+import { applyDelta, statChange, type SurvivalStats } from '../../domain/value-objects/survival-stats.vo';
 
 const contentId = z.string().min(1).max(120).regex(/^[\w-]+$/);
 const turnIndex = z.number().int().min(0).max(3);
@@ -13,6 +14,7 @@ export const matchIdSchema = z.uuid();
 export const startMatchSchema = z.object({
   scenarioId: contentId,
   locale: z.enum(locales).default('vi'),
+  ruleset: z.enum(arenaRulesets).optional(),
   turnstileToken: z.string().min(1).max(2048).optional(),
 });
 
@@ -29,7 +31,8 @@ export type AudioUrl = (key: string, locale: Locale) => string | null | Promise<
 export interface TurnView {
   turnIndex: number;
   npc: Omit<ScenarioTurn, 'xrayThought' | 'audioR2Key'> & { audioUrl: string | null };
-  cards: Array<Omit<Card, 'delta' | 'audioR2Key'> & { audioUrl: string | null }>;
+  readStyle?: CardStyle;
+  cards: Array<Omit<Card, 'delta' | 'audioR2Key'> & { audioUrl: string | null; impact?: SurvivalStats }>;
 }
 
 export interface StartMatchResult {
@@ -46,6 +49,7 @@ export interface CompletedMatchResult {
   stats: SurvivalStats;
   status: 'completed';
   endingStampCode: EndingStamp;
+  challengeScore?: number;
   loot: LootCard;
 }
 
@@ -79,16 +83,25 @@ export async function activeMatchView(scenario: Scenario, match: ActiveMatch, au
 export async function turnView(scenario: Scenario, match: ActiveMatch, audioUrl: AudioUrl): Promise<TurnView> {
   const { id, turnIndex, triggerStyle, mood, shouldShake, sfxTrigger, metaLabel, moodLabel, speechText, audioR2Key } =
     ArenaStateMachine.reaction(scenario, match);
-  const cards = ArenaStateMachine.hand(scenario, match).map(async ({
-    id, turnIndex, style, voiceEmotion, risk, badgeLabel, shortTitle, fullLine, audioR2Key,
-  }) => ({
-    id, turnIndex, style, voiceEmotion, risk, badgeLabel, shortTitle, fullLine,
-    audioUrl: audioR2Key === null ? null : await audioUrl(audioR2Key, scenario.locale),
-  }));
+  const readStyle = ArenaStateMachine.readStyle(scenario, match);
+  const cards = ArenaStateMachine.hand(scenario, match).map(async (card) => {
+    const { id, turnIndex, style, voiceEmotion, risk, badgeLabel, shortTitle, fullLine, audioR2Key } = card;
+    const impact = readStyle === null ? undefined : statChange(match.stats, applyDelta(match.stats, pressureDelta(card, readStyle)));
+    return {
+      id, turnIndex, style, voiceEmotion, risk: impact ? pressureRisk(impact) : risk, badgeLabel, shortTitle, fullLine,
+      audioUrl: audioR2Key === null ? null : await audioUrl(audioR2Key, scenario.locale),
+      ...(impact && { impact }),
+    };
+  });
   const [npcAudio, hand] = await Promise.all([
     audioR2Key === null ? null : audioUrl(audioR2Key, scenario.locale), Promise.all(cards),
   ]);
-  return { turnIndex: match.currentTurnIndex, cards: hand, npc: {
+  return { turnIndex: match.currentTurnIndex, cards: hand, ...(readStyle && { readStyle }), npc: {
     id, turnIndex, triggerStyle, mood, shouldShake, sfxTrigger, metaLabel, moodLabel, speechText, audioUrl: npcAudio,
   } };
+}
+
+function pressureRisk({ goal, rapport, boundary }: SurvivalStats): SurvivalStats {
+  const magnitude = (value: number) => Math.abs(value) >= 15 ? 2 : Number(value !== 0);
+  return { goal: magnitude(goal), rapport: magnitude(rapport), boundary: magnitude(boundary) };
 }

@@ -158,3 +158,44 @@ describe('match use cases', () => {
     });
   });
 });
+
+it('forecasts the applied impact, rebuilds the pressure journal and scores the lowest meter', async () => {
+  const { start, play, matches, scenarios, scenario } = setup();
+  const resume = new ResumeMatchUseCase(scenarios, matches, () => null);
+  const { matchId: id, turn } = await start.execute({ ownerKey, scenarioId: scenario.id, locale: 'vi', ruleset: 'pressure-v1' });
+  expect(turn).not.toHaveProperty('readStyle');
+  const move = { id, ownerKey } as const;
+  const second = await play.execute({ ...move, turnIndex: 0, cardId: 'card-0-tactical' });
+  expect(second).toMatchObject({
+    status: 'in_progress',
+    turn: { readStyle: 'tactical', cards: expect.arrayContaining([
+      expect.objectContaining({ style: 'hard', impact: { goal: 40, rapport: -17, boundary: 15 }, risk: { goal: 2, rapport: 2, boundary: 2 } }),
+      expect.objectContaining({ style: 'soft', impact: { goal: 17, rapport: 12, boundary: 15 } }),
+      expect.objectContaining({ style: 'tactical', impact: { goal: -12, rapport: -12, boundary: -12 } }),
+    ]) },
+  });
+  await play.execute({ ...move, turnIndex: 1, cardId: 'card-1-soft' });
+  await expect(resume.execute(id, scenario.id, ownerKey, 'vi')).resolves.toMatchObject({
+    status: 'active',
+    match: { stats: { goal: 77, rapport: 72, boundary: 75 }, turn: { readStyle: 'soft' } },
+    journal: [
+      { index: 0, stats: { goal: 10, rapport: 10, boundary: 10 } },
+      { index: 1, stats: { goal: 17, rapport: 12, boundary: 15 } },
+    ],
+  });
+  await expect(play.execute({ ...move, turnIndex: 2, cardId: 'card-2-tactical' })).resolves.toMatchObject({
+    status: 'completed', challengeScore: 82, stats: { goal: 87, rapport: 82, boundary: 85 },
+  });
+  await expect(resume.execute(id, scenario.id, ownerKey, 'vi')).resolves.toMatchObject({
+    status: 'completed', result: { challengeScore: 82 },
+  });
+});
+
+it('shows zero movement for a capped stat on a pressure turn', async () => {
+  const { matches, play } = setup();
+  const match = makeMatch({ ruleset: 'pressure-v1', stats: { goal: 100, rapport: 50, boundary: 50 } });
+  await matches.create(match);
+  await expect(play.execute({ id: match.id, ownerKey, cardId: 'card-0-tactical', turnIndex: 0 })).resolves.toMatchObject({
+    turn: { cards: expect.arrayContaining([expect.objectContaining({ style: 'hard', impact: { goal: 0, rapport: -17, boundary: 15 }, risk: { goal: 0, rapport: 2, boundary: 2 } })]) },
+  });
+});

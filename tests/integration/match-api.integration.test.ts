@@ -1,3 +1,4 @@
+import { getContainer } from "@/application/container";
 import { GET as getCollection } from "@/app/api/v1/collection/route";
 import { env } from "cloudflare:workers";
 import { expect, test } from "vitest";
@@ -82,10 +83,11 @@ test("only the guest owner can reveal the current thought and complete an idempo
   }
 
   const match = await env.DB.prepare(
-    "SELECT status, current_turn_index, xray_used_count, guest_token_hash, history_json FROM match_sessions WHERE id = ?",
+    "SELECT status, current_turn_index, xray_used_count, guest_token_hash, history_json, ruleset FROM match_sessions WHERE id = ?",
   ).bind(start.matchId).first();
   expect(match).toMatchObject({
     status: "completed",
+    ruleset: "classic",
     current_turn_index: 3,
     xray_used_count: 1,
     history_json: JSON.stringify([firstCard, secondCard, thirdCard]),
@@ -149,4 +151,39 @@ test("competing cards keep the winning branch and completion keeps the best stam
     "SELECT best_stamp_code, unlocked_at FROM user_unlocked_loots WHERE owner_key = ?",
   ).bind(unlocked.owner_key).all();
   expect(loot.results).toEqual([{ best_stamp_code: "MASTER_NEGOTIATOR", unlocked_at: unlocked.unlocked_at }]);
+});
+
+test("pressure survives concurrent turns and a locale change with one committed history", async () => {
+  const opened = await openGuestMatch(undefined, { ruleset: "pressure-v1" });
+  const start = await data(opened.response, startResult);
+  const game = matchActions(start.matchId, opened.cookie);
+  const first = cardId(start.turn, "tactical");
+  const second = await data(await game.play(first, 0), nextResult);
+  expect(second.turn).toMatchObject({ readStyle: "tactical" });
+
+  const secondCard = cardId(second.turn, "soft");
+  const rivals = await Promise.all([game.play(secondCard, 1), game.play(secondCard, 1)]);
+  expect(rivals.map(({ status }) => status).sort()).toEqual([200, 409]);
+  const winningResponse = rivals.find(({ ok }) => ok);
+  if (!winningResponse) throw new Error("Neither turn was accepted.");
+  const next = await data(winningResponse, nextResult);
+  expect(next.turn).toMatchObject({ readStyle: "soft" });
+
+  const row = await env.DB.prepare(
+    "SELECT ruleset, history_json, guest_token_hash FROM match_sessions WHERE id = ?",
+  ).bind(start.matchId).first();
+  expect(row).toMatchObject({ ruleset: "pressure-v1", history_json: JSON.stringify([first, secondCard]) });
+  const hash = z.object({ guest_token_hash: z.string() }).parse(row).guest_token_hash;
+  const { resumeMatch } = await getContainer();
+  const resumed = await resumeMatch.execute(start.matchId, "late-night-ping", `guest:${hash}`, "en");
+  expect(resumed).toMatchObject({
+    status: "active",
+    match: { turn: { readStyle: "soft" }, stats: { goal: 83, rapport: 71, boundary: 70 } },
+    journal: [{ index: 0 }, { index: 1, stats: { goal: 21, rapport: 12, boundary: 9 } }],
+  });
+
+  const finish = await game.play(cardId(next.turn, "tactical"), 2);
+  expect(await finish.json()).toMatchObject({
+    ok: true, data: { challengeScore: 81, stats: { goal: 98, rapport: 81, boundary: 82 } },
+  });
 });

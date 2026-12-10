@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
+import { arenaRulesets } from "@/domain/entities/match.entity";
+
 const locales = ["vi", "en"] as const;
 const styles = ["hard", "soft", "tactical"] as const;
 const endingStamps = ["MASTER_NEGOTIATOR", "YES_MAN", "BRIDGE_BURNER", "EMPTY_HANDED", "SURVIVOR"] as const;
@@ -91,6 +93,7 @@ export const matchSessions = sqliteTable("match_sessions", {
   guestTokenHash: text("guest_token_hash"),
   scenarioId: text("scenario_id").notNull().references(() => scenarios.id),
   locale: text("locale", { enum: locales }).notNull().default("vi"),
+  ruleset: text("ruleset", { enum: arenaRulesets }).notNull().default("classic"),
   currentTurnIndex: integer("current_turn_index").notNull().default(0),
   goalScore: integer("goal_score").notNull(),
   rapportScore: integer("rapport_score").notNull(),

@@ -19,7 +19,7 @@ export class StartMatchUseCase {
     private readonly audioUrl: AudioUrl,
   ) {}
 
-  async execute({ scenarioId, locale, turnstileToken, ownerKey, ip }: StartMatchInput): Promise<StartMatchResult> {
+  async execute({ scenarioId, locale, ruleset = 'classic', turnstileToken, ownerKey, ip }: StartMatchInput): Promise<StartMatchResult> {
     if (!await this.turnstile.verify(turnstileToken, ip)) {
       throw new DomainError('TURNSTILE_FAILED', 'Verification failed.', 403);
     }
@@ -34,6 +34,7 @@ export class StartMatchUseCase {
       ownerKey,
       scenarioId: scenario.id,
       locale,
+      ruleset,
       currentTurnIndex: 0,
       stats: clampStats(scenario.initialStats),
       history: [],

@@ -1,0 +1,1 @@
+ALTER TABLE `match_sessions` ADD `ruleset` text DEFAULT 'classic' NOT NULL;

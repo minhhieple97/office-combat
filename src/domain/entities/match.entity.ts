@@ -10,6 +10,9 @@ export const endingStamps = [
 ] as const;
 export type EndingStamp = (typeof endingStamps)[number];
 
+export const arenaRulesets = ['classic', 'pressure-v1'] as const;
+export type ArenaRuleset = (typeof arenaRulesets)[number];
+
 export type MatchOwnerKey = `guest:${string}` | `user:${string}`;
 
 interface MatchState {
@@ -17,6 +20,7 @@ interface MatchState {
   readonly ownerKey: MatchOwnerKey;
   readonly scenarioId: string;
   readonly locale: Locale;
+  readonly ruleset: ArenaRuleset;
   readonly currentTurnIndex: number;
   readonly stats: SurvivalStats;
   readonly history: readonly string[];

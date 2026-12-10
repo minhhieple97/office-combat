@@ -25,9 +25,9 @@ export async function expectError(response: Response, status: number, code: stri
   expect(await response.json()).toMatchObject({ ok: false, error: { code } });
 }
 
-export async function openGuestMatch(existingCookie?: string) {
+export async function openGuestMatch(existingCookie?: string, options: { ruleset?: "pressure-v1" } = {}) {
   const headers = existingCookie ? { cookie: existingCookie } : undefined;
-  const response = await createMatch(post("/api/v1/matches", { scenarioId: "late-night-ping" }, headers));
+  const response = await createMatch(post("/api/v1/matches", { scenarioId: "late-night-ping", ...options }, headers));
   const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? existingCookie;
   if (!cookie) throw new Error("Guest response did not set a cookie.");
   expect(response.status).toBe(201);

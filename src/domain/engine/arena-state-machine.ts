@@ -1,7 +1,8 @@
 import type { ActiveMatch, EndingStamp, MatchSession } from '../entities/match.entity';
-import type { Card, Scenario, ScenarioTurn, TriggerStyle } from '../entities/scenario.entity';
+import type { Card, CardStyle, Scenario, ScenarioTurn, TriggerStyle } from '../entities/scenario.entity';
 import { DomainError, InvalidTurnError } from '../errors/domain-errors';
 import { applyDelta, type SurvivalStats } from '../value-objects/survival-stats.vo';
+import { pressureDelta } from './pressure-rules';
 import { CardShuffler } from './card-shuffler';
 
 export class ArenaStateMachine {
@@ -14,14 +15,7 @@ export class ArenaStateMachine {
   }
 
   static reaction(scenario: Scenario, match: ActiveMatch): ScenarioTurn {
-    let triggerStyle: TriggerStyle = 'initial';
-    if (match.currentTurnIndex > 0) {
-      const previousCardId = match.history[match.currentTurnIndex - 1];
-      const previousCard = scenario.cards.find((card) => card.id === previousCardId);
-      if (!previousCard) throw invalidScenario();
-      triggerStyle = previousCard.style;
-    }
-
+    const triggerStyle = previousStyle(scenario, match);
     const turn = scenario.turns.find(
       (reaction) => reaction.turnIndex === match.currentTurnIndex && reaction.triggerStyle === triggerStyle,
     );
@@ -37,8 +31,14 @@ export class ArenaStateMachine {
     return CardShuffler.shuffle(cards, `${match.id}:${match.currentTurnIndex}`);
   }
 
+  static readStyle(scenario: Scenario, match: Pick<MatchSession, 'ruleset' | 'currentTurnIndex' | 'history'>): CardStyle | null {
+    if (match.ruleset === 'classic') return null;
+    const style = previousStyle(scenario, match);
+    return style === 'initial' ? null : style;
+  }
+
   static play(scenario: Scenario, match: ActiveMatch, card: Card, now: number): MatchSession {
-    const stats = applyDelta(match.stats, card.delta);
+    const stats = applyDelta(match.stats, pressureDelta(card, this.readStyle(scenario, match)));
     const currentTurnIndex = match.currentTurnIndex + 1;
     const next = { ...match, stats, currentTurnIndex, history: [...match.history, card.id] };
     if (isKnockedOut(stats) || !scenario.cards.some((candidate) => candidate.turnIndex === currentTurnIndex)) {
@@ -46,6 +46,13 @@ export class ArenaStateMachine {
     }
     return next;
   }
+}
+
+function previousStyle(scenario: Scenario, { currentTurnIndex, history }: Pick<MatchSession, 'currentTurnIndex' | 'history'>): TriggerStyle {
+  if (currentTurnIndex === 0) return 'initial';
+  const card = scenario.cards.find(({ id }) => id === history[currentTurnIndex - 1]);
+  if (!card) throw invalidScenario();
+  return card.style;
 }
 
 function invalidScenario(): DomainError {

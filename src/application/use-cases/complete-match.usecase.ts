@@ -1,3 +1,4 @@
+import { challengeScore } from '../../domain/engine/pressure-rules';
 import type { CompletedMatch } from '../../domain/entities/match.entity';
 import type { LootCard } from '../../domain/entities/scenario.entity';
 import type { CompletedMatchResult } from '../dtos/match.dto';
@@ -10,6 +11,7 @@ export class CompleteMatchUseCase {
       status: match.status,
       endingStampCode: match.endingStampCode,
       loot,
+      ...(match.ruleset === 'pressure-v1' && { challengeScore: challengeScore(match.stats) }),
     };
   }
 }

@@ -19,3 +19,7 @@ export function applyDelta(stats: SurvivalStats, delta: SurvivalStats): Survival
     boundary: stats.boundary + delta.boundary,
   });
 }
+
+export function statChange(before: SurvivalStats, after: SurvivalStats): SurvivalStats {
+  return { goal: after.goal - before.goal, rapport: after.rapport - before.rapport, boundary: after.boundary - before.boundary };
+}
