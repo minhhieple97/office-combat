@@ -38,7 +38,7 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
 
   return (
     <div className="relative grid gap-4">
-      <section ref={stamp} className="brutal-panel arena-shake grid justify-items-center gap-3 p-4 text-center">
+      <section ref={stamp} className="brutal-panel arena-shake grid overflow-clip justify-items-center gap-3 p-4 text-center">
         <Badge className="bg-primary text-primary-foreground">{t("outcome")}</Badge>
         <h1 className="text-xl font-black">{scenario.title}</h1>
         <div className="result-stamp max-w-full">
