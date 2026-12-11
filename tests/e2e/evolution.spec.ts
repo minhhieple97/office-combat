@@ -61,56 +61,37 @@ test("pressure forecasts match the committed score across reload, locale and rep
   expect(errors).toEqual([]);
 });
 
-test("a shared target opens a new match and compares the recipient's play", async ({ page, browser, baseURL, isMobile }, info) => {
-  test.setTimeout(60_000);
-  await page.addInitScript(() => {
-    Object.defineProperty(Navigator.prototype, "share", { configurable: true, value: undefined });
-    Object.defineProperty(Navigator.prototype, "clipboard", { configurable: true, get: () => ({
-      writeText: async (text: string) => { document.documentElement.dataset.copiedLink = text; },
-    }) });
-  });
-  await page.goto("/en/play/late-night-ping?rules=pressure-v1");
-  await press(page.getByRole("button", { name: "Start match" }), isMobile);
-  for (const style of ["tactical", "soft", "tactical"] as const) await play(page, style, "Play card", isMobile);
-  await press(page.getByRole("button", { name: "Challenge a coworker" }), isMobile);
-  const expected = new URL("/en/arena/late-night-ping?challenge=pressure-v1.81", baseURL).href;
-  await expect(page.locator("html")).toHaveAttribute("data-copied-link", expected);
-  await expect(page.getByText("Link copied", { exact: true })).toBeVisible();
+test("the legacy 81-point share keeps its landing target and PNG", async ({ request }) => {
+  const path = "/en/arena/late-night-ping";
+  const query = "?challenge=pressure-v1.81";
+  const shared = await request.get(`${path}${query}`);
+  expect(shared.ok()).toBe(true);
+  expect(await shared.text()).toContain(`${path}/share-image${query}`);
+  const png = await request.get(`${path}/share-image${query}`);
+  expect(png.ok()).toBe(true);
+  const bytes = await png.body();
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+});
 
-  const recipient = await browser.newPage({ baseURL, viewport: page.viewportSize() ?? undefined, isMobile, hasTouch: isMobile });
-  try {
-    await recipient.goto(expected);
-    const image = recipient.locator('meta[property="og:image"]').first();
-    await expect(image).toHaveAttribute("content", /share-image\?challenge=pressure-v1\.81$/);
-    const imageURL = await image.getAttribute("content");
-    if (!imageURL) throw new Error("Challenge is missing its preview.");
-    const png = await recipient.request.get(imageURL);
-    expect(png.status()).toBe(200);
-    const bytes = await png.body();
-    expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
-    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
-    await expect(recipient.getByRole("heading", { name: "Target to beat: 81/100" })).toBeVisible();
-    await press(recipient.getByRole("link", { name: "Tiếng Việt", exact: true }), isMobile);
-    await press(recipient.getByRole("link", { name: "Nhận lời thách" }), isMobile);
-    await expect(recipient).toHaveURL(/\/vi\/play\/late-night-ping\?challenge=pressure-v1\.81$/);
-    await press(recipient.getByRole("button", { name: "Bắt đầu", exact: true }), isMobile);
-    await play(recipient, "tactical", "Tung chiêu", isMobile);
-    await expect(recipient.getByText("Hiệp 2/3", { exact: true }).first()).toBeVisible();
-    await recipient.reload();
-    await expect(recipient.locator("html")).toHaveClass("light");
-    await checkLayout(recipient);
-    await recipient.screenshot({ path: info.outputPath("pressure-vi-light.png"), fullPage: true });
-    await play(recipient, "soft", "Tung chiêu", isMobile);
-    await play(recipient, "tactical", "Tung chiêu", isMobile);
-    const score = recipient.getByRole("region", { name: "Điểm giữ thế" });
-    await expect(score).toContainText("Bạn đã chạm đúng mốc.");
-    await checkLayout(recipient);
-    await recipient.screenshot({ path: info.outputPath("challenge-result.png"), fullPage: true });
-    await press(recipient.getByRole("link", { name: "Đấu lại hồ sơ này" }), isMobile);
-    await expect(recipient.getByRole("heading", { name: "Mốc cần vượt: 81/100" })).toBeVisible();
-    await expect(recipient).toHaveURL(/\?challenge=pressure-v1\.81$/);
-    expect(new URL(recipient.url()).searchParams.has("match")).toBe(false);
-  } finally {
-    await recipient.close();
-  }
+test("a legacy target compares the recipient's play across locale, reload and retry", async ({ page, isMobile }) => {
+  await page.goto("/en/arena/late-night-ping?challenge=pressure-v1.81");
+  await expect(page.getByRole("heading", { name: "Target to beat: 81/100" })).toBeVisible();
+  await press(page.getByRole("link", { name: "Tiếng Việt", exact: true }), isMobile);
+  await press(page.getByRole("link", { name: "Nhận lời thách" }), isMobile);
+  await expect(page).toHaveURL(/\/vi\/play\/late-night-ping\?challenge=pressure-v1\.81$/);
+  await press(page.getByRole("button", { name: "Bắt đầu", exact: true }), isMobile);
+  await play(page, "tactical", "Tung chiêu", isMobile);
+  await expect(page.getByText("Hiệp 2/3", { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass("light");
+  await checkLayout(page);
+  await play(page, "soft", "Tung chiêu", isMobile);
+  await play(page, "tactical", "Tung chiêu", isMobile);
+  const score = page.getByRole("region", { name: "Điểm giữ thế" });
+  await expect(score).toContainText("Bạn đã chạm đúng mốc.");
+  await checkLayout(page);
+  await press(page.getByRole("link", { name: "Đấu lại hồ sơ này" }), isMobile);
+  await expect(page.getByRole("heading", { name: "Mốc cần vượt: 81/100" })).toBeVisible();
+  await expect(page).toHaveURL(/\?challenge=pressure-v1\.81$/);
 });

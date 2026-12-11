@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CompletedMatchResult, MatchJournalEntry, PlayCardResult, ResumedMatch, StartMatchResult, TurnView } from "@/application/dtos/match.dto";
+import { challengeScore } from "@/domain/engine/pressure-rules";
 import type { ArenaRuleset } from "@/domain/entities/match.entity";
 import type { EvidenceId } from "@/domain/entities/evidence.entity";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
@@ -136,7 +137,7 @@ export function useArenaController(scenario: ScenarioSummary, locale: Locale, fx
       const swing = Math.abs(change.goal) >= Math.abs(change.rapport) ? change.goal : change.rapport;
       const impact = Math.abs(swing) >= Math.abs(change.boundary) ? swing : change.boundary;
       setDelta(change);
-      setJournal((entries) => [...entries, { index: turn.turnIndex, title: card.shortTitle, stats: change, evidenceId: armed,
+      setJournal((entries) => [...entries, { index: turn.turnIndex, title: card.shortTitle, stats: change, score: challengeScore(next), evidenceId: armed,
         loadoutActivation: result.loadoutActivation }]);
       setSelected(null);
       setArmed(undefined);

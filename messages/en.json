@@ -59,6 +59,18 @@
     "retry": "Replay this case",
     "newRules": "Play Read & react"
   },
+  "Depth": {
+    "ghostTitle": "Ghost Duel",
+    "ghostIntro": "The ghost reveals its reply after you play each round.",
+    "ghostMove": "Ghost round {round} · {card}",
+    "ghostGap": "Your margin {gap}",
+    "ghostFinished": "The ghost dropped out in round {round}.",
+    "whatIfTitle": "What if I played a different card?",
+    "whatIfHint": "Swap one reply to see the change from your result. The other replies and any exhibit stay in their original rounds.",
+    "played": "Round {round} · Played {card}",
+    "whatIfEnding": "{rounds, plural, one {# round} other {# rounds}} · {stamp}",
+    "whatIfContinues": "You would reach round {round}. Score shown through your last recorded move."
+  },
   "Evidence": {
     "title": "On the Record",
     "brief": "From round two, one stat comes under scrutiny. Clip an exhibit to your reply to trade stats, or save it for the final round.",

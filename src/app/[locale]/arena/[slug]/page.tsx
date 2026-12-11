@@ -1,9 +1,9 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getContainer } from "@/application/container";
-import { readChallengeTarget } from "@/application/dtos/challenge.dto";
-import { challengeQuery } from "@/application/dtos/challenge-query";
+import { readChallenge } from "@/application/dtos/challenge.dto";
 import { listScenariosSchema } from "@/application/dtos/scenario.dto";
 import { endingStamps, type EndingStamp } from "@/domain/entities/match.entity";
 import { Badge } from "@/components/ui/badge";
@@ -18,14 +18,22 @@ type Props = {
   searchParams: Promise<{ stamp?: string | string[]; challenge?: string | string[] }>;
 };
 
-async function readScenario(params: Props["params"], stamp?: EndingStamp) {
-  const [{ slug }, locale, { listScenarios, getScenario }] = await Promise.all([params, getLocale(), getContainer()]);
+const readLanding = cache(async (slug: string, locale: string, challengeToken?: string, stamp?: EndingStamp) => {
+  const { listScenarios, getScenario } = await getContainer();
   const input = listScenariosSchema.parse({ locale });
   const scenario = (await listScenarios.execute(input)).find((entry) => entry.slug === slug);
   if (!scenario) notFound();
-  const stampTitle = stamp && scenario.rulesetVersion === "evidence-v2"
-    ? (await getScenario(scenario.id, input.locale))?.stampTitles?.[stamp] : undefined;
-  return { scenario, stampTitle };
+  let detail: ReturnType<typeof getScenario> | undefined;
+  const loadScenario = () => detail ??= getScenario(scenario.id, input.locale);
+  const challenge = await readChallenge(challengeToken, loadScenario);
+  const stampTitle = !challenge && stamp && scenario.rulesetVersion === "evidence-v2"
+    ? (await loadScenario())?.stampTitles?.[stamp] : undefined;
+  return { scenario, stampTitle, challenge };
+});
+
+async function readScenario(params: Props["params"], challengeToken: unknown, stamp?: EndingStamp) {
+  const [{ slug }, locale] = await Promise.all([params, getLocale()]);
+  return readLanding(slug, locale, typeof challengeToken === "string" ? challengeToken : undefined, stamp);
 }
 
 export async function generateMetadata({ params, searchParams }: Props) {
@@ -33,14 +41,13 @@ export async function generateMetadata({ params, searchParams }: Props) {
     searchParams, getTranslations("Arena"), getTranslations("Pressure"), getLocale(), headers(),
   ]);
   const result = endingStamps.find((code) => code === stamp);
-  const target = readChallengeTarget(challenge);
-  const { scenario, stampTitle } = await readScenario(params, target === undefined ? result : undefined);
-  const title = target !== undefined ? p("shareTitle", { score: target, scenario: scenario.title })
+  const { scenario, stampTitle, challenge: duel } = await readScenario(params, challenge, result);
+  const title = duel ? p("shareTitle", { score: duel.target, scenario: scenario.title })
     : result ? t("shareTitle", { stamp: stampTitle ?? t(result), scenario: scenario.title }) : scenario.title;
   const host = requestHeaders.get("host");
   const scheme = requestHeaders.get("x-forwarded-proto") === "http" ? "http" : "https";
   const base = `/${locale}/arena/${scenario.slug}`;
-  const image = target !== undefined ? `${base}/share-image${challengeQuery(target)}`
+  const image = duel ? `${base}/share-image${duel.query}`
     : result ? `${base}/share-image?stamp=${result}` : `${base}/opengraph-image`;
   return {
     title, description: scenario.subtitle,
@@ -49,13 +56,12 @@ export async function generateMetadata({ params, searchParams }: Props) {
 }
 
 export default async function ScenarioPage({ params, searchParams }: Props) {
-  const [{ stamp, challenge }, t, a, p] = await Promise.all([
-    searchParams, getTranslations("Lobby"), getTranslations("Arena"), getTranslations("Pressure"),
+  const [{ stamp, challenge }, t, a, p, depth] = await Promise.all([
+    searchParams, getTranslations("Lobby"), getTranslations("Arena"), getTranslations("Pressure"), getTranslations("Depth"),
   ]);
   const result = endingStamps.find((code) => code === stamp);
-  const target = readChallengeTarget(challenge);
-  const { scenario, stampTitle } = await readScenario(params, result);
-  const playQuery = target !== undefined ? challengeQuery(target) : result ? "?rules=classic" : "";
+  const { scenario, stampTitle, challenge: duel } = await readScenario(params, challenge, result);
+  const playQuery = duel?.query ?? (result ? "?rules=classic" : "");
   return <>
     <SiteHeader />
     <main className="app-frame screen-content">
@@ -63,13 +69,13 @@ export default async function ScenarioPage({ params, searchParams }: Props) {
         <Badge className="bg-primary text-primary-foreground">{t("label", { code: scenario.code })}</Badge>
         <h1 className="text-2xl font-black">{scenario.title}</h1>
         <p>{scenario.subtitle}</p>
-        {result && <div className="result-stamp font-black uppercase">{stampTitle ?? a(result)}</div>}
-        {target !== undefined && <div className="rounded-xl border-[2.5px] border-brutal bg-background p-3">
-          <h2 className="dossier-label">{p("target", { score: target })}</h2>
-          <p className="mt-1 text-sm">{p("scoreHint")}</p>
+        {result && !duel && <div className="result-stamp font-black uppercase">{stampTitle ?? a(result)}</div>}
+        {duel && <div className="rounded-xl border-[2.5px] border-brutal bg-background p-3">
+          <h2 className="dossier-label">{p("target", { score: duel.target })}</h2>
+          <p className="mt-1 text-sm">{duel.ghost ? depth("ghostIntro") : p("scoreHint")}</p>
         </div>}
         <Button asChild><Link href={`/play/${scenario.slug}${playQuery}`}>
-          {target === undefined ? t("play") : p("play")}
+          {duel ? p("play") : t("play")}
         </Link></Button>
       </section>
     </main>

@@ -59,6 +59,18 @@
     "retry": "Đấu lại hồ sơ này",
     "newRules": "Chơi Bắt bài"
   },
+  "Depth": {
+    "ghostTitle": "Đấu Bóng",
+    "ghostIntro": "Bạn chốt hiệp nào, Bóng lật lá đã đánh ở hiệp đó.",
+    "ghostMove": "Bóng hiệp {round} · {card}",
+    "ghostGap": "Chênh điểm {gap}",
+    "ghostFinished": "Bóng dừng ở hiệp {round}.",
+    "whatIfTitle": "Mổ Xẻ Giá Như",
+    "whatIfHint": "Đổi một lá để xem chênh lệch với kết quả thật. Các lá còn lại và bằng chứng giữ nguyên hiệp.",
+    "played": "Hiệp {round} · Đã đánh {card}",
+    "whatIfEnding": "{rounds} hiệp · {stamp}",
+    "whatIfContinues": "Bạn sẽ vào hiệp {round}. Điểm tính đến lượt cuối đã ghi."
+  },
   "Evidence": {
     "title": "Vào biên bản",
     "brief": "Từ hiệp hai, một chỉ số bị soi. Kẹp một bằng chứng vào lá đáp để đổi điểm, hoặc giữ đến hiệp cuối.",

@@ -19,7 +19,6 @@ async function checkLayout(page: Page) {
 }
 
 test("files one exhibit with a reply and keeps its exact forecast across reload and VI/EN", async ({ page, isMobile }, info) => {
-  test.setTimeout(60_000);
   const errors: string[] = [];
   const media: string[] = [];
   const moves: string[] = [];
@@ -100,7 +99,6 @@ test("files one exhibit with a reply and keeps its exact forecast across reload 
 });
 
 test("the playbook unlocks a new exhibit and the final-round flick files it", async ({ page, isMobile, browserName }) => {
-  test.setTimeout(60_000);
   await page.goto("/en/play/late-night-ping");
   const start = page.getByRole("button", { name: "Start match", exact: true });
   const cast = page.getByRole("button", { name: "Play card", exact: true });

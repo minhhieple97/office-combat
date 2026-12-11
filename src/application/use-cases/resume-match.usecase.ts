@@ -1,4 +1,5 @@
 import { ArenaStateMachine } from '../../domain/engine/arena-state-machine';
+import { challengeScore } from '../../domain/engine/pressure-rules';
 import type { MatchOwnerKey } from '../../domain/entities/match.entity';
 import type { IMatchRepository } from '../../domain/ports/match.repository.port';
 import type { IScenarioRepository } from '../../domain/ports/scenario.repository.port';
@@ -31,7 +32,7 @@ export class ResumeMatchUseCase {
       const projected = ArenaStateMachine.projectTurn(scenario, { ...match, currentTurnIndex: index, stats: previous }, card, evidenceId);
       const stats = statChange(previous, projected.stats);
       previous = projected.stats;
-      return [{ index, title: card.shortTitle, stats, ...(evidenceId && { evidenceId }),
+      return [{ index, title: card.shortTitle, stats, score: challengeScore(previous), ...(evidenceId && { evidenceId }),
         ...(projected.loadoutActivation && { loadoutActivation: projected.loadoutActivation }) }];
     });
     if (match.status === 'completed') {

@@ -3,6 +3,7 @@
 import { ArrowLeft, BookOpen, Eye } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Suspense, useCallback, useEffect, useRef } from "react";
+import type { ChallengeView } from "@/application/dtos/challenge.dto";
 import type { MatchJournalEntry, ResumedMatch } from "@/application/dtos/match.dto";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { useArenaMotion } from "./arena-motion";
 import { ArenaOpening } from "./ArenaOpening";
 import { BossStage } from "./BossStage";
 import { EvidencePanel } from "./EvidencePanel";
+import { GhostReceipt } from "./GhostReceipt";
 import { FxCanvasEngine } from "./canvas/fx-canvas-engine";
 import type { LoadoutOption } from "./LoadoutPicker";
 import { PressureNotice } from "./PressureNotice";
@@ -27,9 +29,9 @@ import { meters, SurvivalMeters } from "./SurvivalMeters";
 import { TacticalHand } from "./TacticalHand";
 import { useArenaController } from "./useArenaController";
 
-export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, unavailable, ruleset, target, loadoutOptions }: {
+export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, unavailable, ruleset, challenge, loadoutOptions }: {
   scenario: ScenarioSummary; locale: Locale; siteKey?: string; nextSlug?: string; resumed: ResumedMatch | null; unavailable: boolean;
-  ruleset: ArenaRuleset; target?: number; loadoutOptions: readonly LoadoutOption[];
+  ruleset: ArenaRuleset; challenge?: ChallengeView; loadoutOptions: readonly LoadoutOption[];
 }) {
   const t = useTranslations("Arena");
   const comic = useTranslations("Comic");
@@ -96,7 +98,7 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
               : game.error === "TURNSTILE_FAILED" ? t("verificationFailed") : site("error")}
           </section>}
           {unavailable && game.state.status === "ready" && <p role="status" className="brutal-panel p-3 text-sm">{t("unavailable")}</p>}
-          {game.state.status === "ready" && <ArenaOpening scenario={scenario} ruleset={ruleset} target={target} siteKey={siteKey}
+          {game.state.status === "ready" && <ArenaOpening scenario={scenario} ruleset={ruleset} challenge={challenge} siteKey={siteKey}
             loadoutOptions={loadoutOptions} interactive={game.interactive} busy={game.busy} start={game.start} />}
           {active && <>
             <div className="min-[1000px]:hidden"><SurvivalMeters stats={active.match.stats} risk={game.risk} delta={game.delta} round={round} /></div>
@@ -111,11 +113,13 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
               ? <EvidencePanel hearing={hearing} readStyle={readStyle} armed={game.armed} busy={handLocked} toggle={game.toggleEvidence} />
               : <PressureNotice readStyle={readStyle} category={scenario.rulesetVersion === "evidence-v2" ? undefined : scenario.category}
                 turnIndex={active.match.turn.turnIndex} />)}
+            {challenge?.ghost && <GhostReceipt ghost={challenge.ghost} last={game.journal.at(-1)} />}
             <TacticalHand readStyle={readStyle} cards={active.match.turn.cards} selected={game.selected} armed={game.armed}
               motion={motion} pressured={!!(readStyle || shake)}
               forecast={game.forecast} busy={handLocked} preview={game.preview} cast={game.cast} />
           </>}
-          {game.state.status === "completed" && <ResultView result={game.state.result} target={target} scenario={scenario} nextSlug={nextSlug}
+          {game.state.status === "completed" && <ResultView result={game.state.result} challenge={challenge} journal={game.journal}
+            scenario={scenario} nextSlug={nextSlug}
             motion={motion} activation={game.journal.findLast((entry) => entry.loadoutActivation)?.loadoutActivation} stampFx={stampFx} holoFx={holoFx} />}
         </div>
         <ArenaJournal journal={game.journal} />

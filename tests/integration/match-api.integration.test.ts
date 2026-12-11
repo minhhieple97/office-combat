@@ -246,7 +246,23 @@ test("pressure survives concurrent turns and a locale change with one committed 
 
   const finish = await game.play(cardId(next.turn, "tactical"), 2);
   expect(await finish.json()).toMatchObject({
-    ok: true, data: { challengeScore: 81, stats: { goal: 98, rapport: 81, boundary: 82 } },
+    ok: true, data: { challengeScore: 81, ghostQuery: "?challenge=ghost-v1.tst", stats: { goal: 98, rapport: 81, boundary: 82 },
+      whatIf: [
+        { played: { shortTitle: "Hỏi hạn thật" } },
+        { played: { shortTitle: "Nhận cả phụ lục" } },
+        { played: { shortTitle: "Nhắn lại cam kết" } },
+      ],
+    },
+  });
+  expect(await resumeMatch.execute(start.matchId, "late-night-ping", `guest:${hash}`, "en")).toMatchObject({
+    status: "completed", result: {
+      challengeScore: 81, ghostQuery: "?challenge=ghost-v1.tst", whatIf: [
+        { played: { shortTitle: "Find the deadline" } },
+        { played: { shortTitle: "Take the appendix too" } },
+        { played: { shortTitle: "Confirm the handoff" } },
+      ],
+    },
+    journal: [{ score: 59 }, { score: 70 }, { score: 81 }],
   });
 });
 

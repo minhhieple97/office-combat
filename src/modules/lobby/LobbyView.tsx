@@ -2,7 +2,7 @@
 
 import { ArrowRight, Paperclip, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
@@ -12,6 +12,7 @@ import { CheckoutDialog } from "@/modules/shared/CheckoutDialog";
 import { BottomNav, SiteHeader } from "@/modules/shared/SiteChrome";
 
 const filterClass = "min-h-11 w-full rounded-xl border-2 border-brutal bg-card px-2 text-base font-bold text-card-foreground shadow-brutal sm:text-sm";
+const subscribeToHydration = () => () => {};
 
 function topicOf(scenario: ScenarioSummary) {
   return scenario.topic ?? scenario.category;
@@ -48,6 +49,7 @@ export function LobbyView({ scenarios, hasPro }: { scenarios: ScenarioSummary[];
   const e = useTranslations("Evidence");
   const [format, setFormat] = useState("all");
   const [topic, setTopic] = useState("all");
+  const filtersReady = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const formats = Array.from(new Set(scenarios.map((scenario) => scenario.format ?? "duel")));
   const topics = Array.from(new Set(scenarios.map(topicOf)));
   const visible = scenarios.filter((scenario) =>
@@ -62,7 +64,7 @@ export function LobbyView({ scenarios, hasPro }: { scenarios: ScenarioSummary[];
           <p className="flex items-center gap-2 font-black"><Paperclip size={20} aria-hidden />{e("title")}</p>
           <p className="max-w-prose text-sm leading-snug">{e("brief")}</p>
         </section>
-        <div className="my-5 grid grid-cols-2 gap-3 sm:max-w-md">
+        <fieldset disabled={!filtersReady} className="my-5 grid grid-cols-2 gap-3 sm:max-w-md">
           <label className="grid min-w-0 gap-1">
             <span className="dossier-label">{t("format")}</span>
             <select value={format} onChange={(event) => setFormat(event.target.value)} className={filterClass}>
@@ -77,7 +79,7 @@ export function LobbyView({ scenarios, hasPro }: { scenarios: ScenarioSummary[];
               {topics.map((value) => <option key={value} value={value}>{t(`topics.${value}`)}</option>)}
             </select>
           </label>
-        </div>
+        </fieldset>
         <p className="sr-only" role="status">{t("caseCount", { count: visible.length })}</p>
         <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((scenario, index) => <CaseCard key={scenario.id} scenario={scenario} featured={index === 0} hasPro={hasPro} />)}

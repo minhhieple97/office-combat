@@ -20,33 +20,47 @@ async function cast(page: Page, style: string, label: string = labels.en.play) {
 
 async function expectNoOverflow(page: Page) {
   const width = page.viewportSize()?.width ?? 375;
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-  await expect(page.locator("textarea, input[type=text]")).toHaveCount(0);
+  await expect.poll(() => page.evaluate((limit) => ({
+    fits: document.documentElement.scrollWidth <= limit,
+    typingFields: document.querySelectorAll("textarea, input[type=text]").length,
+  }), width)).toEqual({ fits: true, typingFields: 0 });
 }
 
-test("filters eight bilingual dossiers and fits openings and expanded turns in both palettes", async ({ page }) => {
-  test.setTimeout(150_000);
-  await page.addInitScript(() => {
-    localStorage.setItem("arena-audio-mode", "full");
-    localStorage.setItem("theme", location.pathname.startsWith("/en") ? "dark" : "light");
-  });
-  const voiceRequests: string[] = [];
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (entry) => {
-    if (entry.type() === "error") errors.push(entry.text());
-  });
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname.startsWith("/media/voice")) voiceRequests.push(request.url());
-  });
-  for (const locale of ["vi", "en"] as const) {
+for (const [locale, theme] of [["vi", "light"], ["en", "dark"]] as const) {
+  test(`filters eight dossiers and fits expanded turns in ${locale} ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript((theme) => {
+      localStorage.setItem("arena-audio-mode", "full");
+      localStorage.setItem("theme", theme);
+    }, theme);
+    const voiceRequests: string[] = [];
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (entry) => {
+      if (entry.type() === "error") errors.push(entry.text());
+    });
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/media/voice")) voiceRequests.push(request.url());
+    });
     const copy = labels[locale];
-    await page.goto(`/${locale}`, { waitUntil: "networkidle" });
-    await expect(page.locator("html")).toHaveClass(locale === "vi" ? "light" : "dark");
-    const cards = page.locator("main article");
-    await expect(cards).toHaveCount(8);
     const format = page.getByRole("combobox", { name: copy.format });
     const topic = page.getByRole("combobox", { name: copy.topic });
+    const lobbyScript = /\/_next\/static\/chunks\/app\/[^/]+\/page-[^/]+\.js$/;
+    const hydration = Promise.withResolvers<void>();
+    await page.route(lobbyScript, async (route) => {
+      await hydration.promise;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await page.goto(`/${locale}`, { waitUntil: "domcontentloaded" });
+      await expect(format).toBeDisabled();
+    } finally {
+      hydration.resolve();
+    }
+    await expect(page.locator("html")).toHaveClass(theme);
+    const cards = page.locator("main article");
+    await expect(cards).toHaveCount(8);
+    await expect(topic).toBeEnabled();
     await format.selectOption("group-chat");
     await expect(cards).toHaveCount(1);
     await topic.selectOption("deadline");
@@ -56,7 +70,8 @@ test("filters eight bilingual dossiers and fits openings and expanded turns in b
     await expectNoOverflow(page);
 
     for (const [index, slug] of dossiers.entries()) {
-      expect((await page.goto(`/${locale}/play/${slug}`, { waitUntil: "networkidle" }))?.ok()).toBe(true);
+      expect((await page.goto(`/${locale}/play/${slug}`, { waitUntil: "domcontentloaded" }))?.ok()).toBe(true);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoOverflow(page);
       if (index < 3) continue;
       await page.getByRole("button", { name: copy.start, exact: true }).click();
@@ -67,13 +82,12 @@ test("filters eight bilingual dossiers and fits openings and expanded turns in b
         await expectNoOverflow(page);
       }
     }
-  }
-  expect(voiceRequests).toEqual([]);
-  expect(errors).toEqual([]);
-});
+    expect(voiceRequests).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("an earned playbook reveals testimony and preserves the group-chat turn across locale and reload", async ({ page, isMobile }, info) => {
-  test.setTimeout(75_000);
   await page.addInitScript(() => {
     localStorage.setItem("arena-audio-mode", "sfx_only");
     localStorage.setItem("theme", "dark");

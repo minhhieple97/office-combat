@@ -4,7 +4,8 @@ import { ArrowRight, RotateCcw, Share2, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type PointerEvent } from "react";
 import { challengeQuery } from "@/application/dtos/challenge-query";
-import type { CompletedMatchResult } from "@/application/dtos/match.dto";
+import type { ChallengeView } from "@/application/dtos/challenge.dto";
+import type { CompletedMatchResult, MatchJournalEntry } from "@/application/dtos/match.dto";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,10 +16,12 @@ import { Link } from "@/i18n/navigation";
 import { CopyButton } from "@/modules/shared/CopyButton";
 import type { ArenaMotion } from "./arena-motion";
 import { soundManager } from "./audio/sound-manager";
+import { GhostResult } from "./GhostReceipt";
 import { SurvivalMeters } from "./SurvivalMeters";
+import { WhatIfPanel } from "./WhatIfPanel";
 
-export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target, motion, activation }: {
-  result: CompletedMatchResult; scenario: ScenarioSummary; nextSlug?: string; target?: number;
+export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, challenge, journal, motion, activation }: {
+  result: CompletedMatchResult; scenario: ScenarioSummary; nextSlug?: string; challenge?: ChallengeView; journal: MatchJournalEntry[];
   stampFx: (node: Element, won: boolean, label: string) => void; holoFx: (node: Element) => void; motion: ArenaMotion;
   activation?: CompletedMatchResult["loadoutActivation"];
 }) {
@@ -27,15 +30,11 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
   const e = useTranslations("Evidence");
   const comic = useTranslations("Comic");
   const expansion = useTranslations("Expansion");
-  const locale = useLocale();
   const stamp = useRef<HTMLDivElement>(null);
   const status = result.stampTitle ?? t(result.endingStampCode);
   const won = result.endingStampCode === "MASTER_NEGOTIATOR" || result.endingStampCode === "SURVIVOR";
   const reaction = comic(won ? "win" : "loss");
   const { loot, challengeScore, evidence } = result;
-  const rulesQuery = evidence ? "" : challengeScore === undefined ? "?rules=classic" : "?rules=pressure-v1";
-  const nextCase = nextSlug ? `/play/${nextSlug}${rulesQuery}` : "/";
-  const retryQuery = target === undefined ? rulesQuery : challengeQuery(target);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -55,7 +54,8 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
         </div>
       </section>
       <SurvivalMeters stats={result.stats} round={3} />
-      {challengeScore !== undefined && <PressureResult score={challengeScore} target={target} result={result} scenario={scenario} />}
+      {challengeScore !== undefined && <PressureResult score={challengeScore} target={challenge?.target} result={result} scenario={scenario} />}
+      {challenge?.ghost && <GhostResult ghost={challenge.ghost} journal={journal} />}
       {evidence && <section aria-label={e("debrief")} className="brutal-panel border-s-[6px] border-s-primary p-3">
         <p className="dossier-label">{p("score")}</p>
         <p className="font-mono text-2xl font-extrabold">{e("score", { score: evidence.score })}</p>
@@ -64,17 +64,31 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, target
           : e("unused")}</p>
         {activation && <p className="mt-1 text-sm font-extrabold">{expansion(`activation.${activation}`)}</p>}
       </section>}
+      {result.whatIf && <WhatIfPanel rounds={result.whatIf} stamps={result.whatIfStamps} />}
       <LootPanel loot={loot} holoFx={holoFx} motion={motion} />
       <TemplatePanel loot={loot} />
-      <div className="grid grid-cols-2 gap-3">
-        {challengeScore === undefined && !evidence ? <ShareResultButton result={result} scenario={scenario} /> :
-          <Button asChild variant="outline" className="px-2"><a href={`/${locale}/play/${scenario.slug}${retryQuery}`}>
-            <RotateCcw aria-hidden size={16} className="shrink-0" />{p("retry")}
-          </a></Button>}
-        <Button asChild><Link href={nextCase}>{t("next")}<ArrowRight size={18} /></Link></Button>
-      </div>
+      <ResultActions result={result} scenario={scenario} nextSlug={nextSlug} challenge={challenge} />
     </div>
   );
+}
+
+function ResultActions({ result, scenario, nextSlug, challenge }: {
+  result: CompletedMatchResult; scenario: ScenarioSummary; nextSlug?: string; challenge?: ChallengeView;
+}) {
+  const t = useTranslations("Arena");
+  const p = useTranslations("Pressure");
+  const locale = useLocale();
+  const original = result.challengeScore === undefined && !result.evidence;
+  const rulesQuery = result.evidence ? "" : original ? "?rules=classic" : "?rules=pressure-v1";
+  const nextCase = nextSlug ? `/play/${nextSlug}${rulesQuery}` : "/";
+  const retry = `/${locale}/play/${scenario.slug}${challenge?.query ?? rulesQuery}`;
+  return <div className="grid grid-cols-2 gap-3">
+    {original ? <ShareResultButton result={result} scenario={scenario} /> :
+      <Button asChild variant="outline" className="px-2"><a href={retry}>
+        <RotateCcw aria-hidden size={16} className="shrink-0" />{p("retry")}
+      </a></Button>}
+    <Button asChild><Link href={nextCase}>{t("next")}<ArrowRight size={18} /></Link></Button>
+  </div>;
 }
 
 function PressureResult({ score, target, result, scenario }: {
@@ -110,7 +124,7 @@ function ShareResultButton({ result, scenario }: { result: CompletedMatchResult;
   async function share() {
     const url = new URL(`/${locale}/arena/${scenario.slug}`, window.location.origin);
     if (score === undefined) url.searchParams.set("stamp", result.endingStampCode);
-    else url.search = challengeQuery(score);
+    else url.search = result.ghostQuery ?? challengeQuery(score);
     const title = score === undefined ? t("shareTitle", { stamp: result.stampTitle ?? t(result.endingStampCode), scenario: scenario.title })
       : p("shareTitle", { score, scenario: scenario.title });
     try {

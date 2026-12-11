@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ArenaStateMachine } from '../../domain/engine/arena-state-machine';
 import { evidenceHearing } from '../../domain/engine/evidence-rules';
 import { expansionScene } from '../../domain/engine/expansion-rules';
+import type { WhatIfRound } from '../../domain/engine/match-replay';
 import { evidenceIds, type EvidenceId, type FiledEvidence } from '../../domain/entities/evidence.entity';
 import { arenaRulesets, type ActiveMatch, type ArenaRuleset, type EndingStamp } from '../../domain/entities/match.entity';
 import { scenarioSummary, type Card, type CardStyle, type LoadoutActivation, type LoadoutPerk, type LootCard, type PlotTwist, type Scenario, type ScenarioSummary, type ScenarioTurn, type ScenarioWitness } from '../../domain/entities/scenario.entity';
@@ -70,6 +71,9 @@ export interface CompletedMatchResult {
   stampTitle?: string;
   loadoutActivation?: LoadoutActivation;
   challengeScore?: number;
+  ghostQuery?: string;
+  whatIf?: WhatIfRound[];
+  whatIfStamps?: Partial<Record<EndingStamp, string>>;
   evidence?: { score: number; filed: FiledEvidence | null };
   loot: LootCard;
 }
@@ -86,6 +90,7 @@ export interface MatchJournalEntry {
   index: number;
   title: string;
   stats: SurvivalStats;
+  score: number;
   evidenceId?: EvidenceId;
   loadoutActivation?: LoadoutActivation;
 }
