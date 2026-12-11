@@ -45,7 +45,9 @@ Lần verify cuối của V4 đo 30,42 giây ở bài chia sẻ và 49,62 giây 
 
 Bản tách trên cùng build V4 chạy bài mốc 81 điểm trong 6,2 giây và bài PNG trong 1,0 giây. Kiểm tra bố cục tách VI sáng và EN tối, chạy lần lượt 16,7 và 17,0 giây. Mỗi lượt đợi tiêu đề và trạng thái giao diện cụ thể. Vẫn duyệt đủ tám hồ sơ, bộ lọc, năm biến cố, ba lá và lỗi console. Bài chia sẻ V5 kiểm tra URL phát từ trận thật. Các lần đo này dùng cùng WebKit qua loopback, một worker. Trace bật ở lượt tái hiện V4 và tắt ở lượt kiểm tra bản tách.
 
-Lần thử hai worker cùng dùng WebKit từ xa cho thấy một lỗi riêng ở sảnh. Trace ghi giá trị bộ lọc đã đổi trong DOM nhưng React chưa gắn sự kiện, nên danh sách vẫn đủ tám hồ sơ. Sảnh khóa fieldset trong HTML ban đầu và bật bộ lọc sau hydration. Bài test giữ tạm file JavaScript của sảnh để kiểm tra trạng thái khóa, rồi thả file và thực hiện lọc thật. Hai bài khác vượt 30 giây khi chạy hai worker. Lần xác minh trên máy này dùng một worker và timeout mặc định.
+Lần thử hai worker cùng dùng WebKit từ xa cho thấy một lỗi riêng ở sảnh. Trace ghi giá trị bộ lọc đã đổi trong DOM nhưng React chưa gắn sự kiện, nên danh sách vẫn đủ tám hồ sơ. Sảnh khóa fieldset trong HTML ban đầu và bật bộ lọc sau hydration. Bài test giữ tạm file JavaScript của sảnh để kiểm tra trạng thái khóa, rồi thả file và thực hiện lọc thật.
+
+CI trên WebKit Linux sau đó ghi lỗi RSC cho trang sảnh sau các lần điều hướng trực tiếp giữa hồ sơ. Các liên kết quay sảnh tự prefetch cùng payload, rồi điều hướng test hủy request đó. Tắt prefetch trên liên kết quay sảnh giữ nguyên thao tác bấm và loại bỏ request nền đang bị hủy. Hai bài WebKit mobile bị lỗi đã qua khi chạy lại sau sửa. Lần xác minh toàn bộ trên máy này dùng một worker và timeout mặc định.
 
 ## Kết quả trên OpenNext
 

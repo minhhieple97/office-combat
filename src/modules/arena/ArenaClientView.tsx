@@ -86,7 +86,7 @@ export function ArenaClientView({ scenario, locale, siteKey, nextSlug, resumed, 
             <Badge className="bg-primary text-primary-foreground">{l("label", { code: scenario.code })}</Badge>
             <h2 className="text-xl font-black">{scenario.title}</h2>
             <p className="text-sm leading-relaxed">{scenario.subtitle}</p>
-            <Button asChild variant="outline"><Link href="/">{site("back")}</Link></Button>
+            <Button asChild variant="outline"><Link href="/" prefetch={false}>{site("back")}</Link></Button>
           </div>
           {active && stats && <SurvivalMeters stats={stats} risk={game.risk} delta={game.delta} round={round} vertical />}
         </aside>
@@ -158,7 +158,7 @@ function ArenaChrome({ round, active, thought, busy, toggleXray }: {
   const site = useTranslations("Site");
   return <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-brutal pb-3">
     <div className="flex items-center gap-2">
-      <Button asChild size="icon" variant="outline"><Link href="/" aria-label={site("back")}><ArrowLeft size={20} /></Link></Button>
+      <Button asChild size="icon" variant="outline"><Link href="/" prefetch={false} aria-label={site("back")}><ArrowLeft size={20} /></Link></Button>
       {round > 0 && <Badge className="bg-card">{t("turn", { number: round })}</Badge>}
     </div>
     <div className="flex items-center gap-1.5">
