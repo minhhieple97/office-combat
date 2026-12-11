@@ -47,7 +47,7 @@ Bản tách trên cùng build V4 chạy bài mốc 81 điểm trong 6,2 giây v�
 
 Lần thử hai worker cùng dùng WebKit từ xa cho thấy một lỗi riêng ở sảnh. Trace ghi giá trị bộ lọc đã đổi trong DOM nhưng React chưa gắn sự kiện, nên danh sách vẫn đủ tám hồ sơ. Sảnh khóa fieldset trong HTML ban đầu và bật bộ lọc sau hydration. Bài test giữ tạm file JavaScript của sảnh để kiểm tra trạng thái khóa, rồi thả file và thực hiện lọc thật.
 
-CI trên WebKit Linux sau đó ghi lỗi RSC cho trang sảnh sau các lần điều hướng trực tiếp giữa hồ sơ. Các liên kết quay sảnh tự prefetch cùng payload, rồi điều hướng test hủy request đó. Tắt prefetch trên liên kết quay sảnh giữ nguyên thao tác bấm và loại bỏ request nền đang bị hủy. Hai bài WebKit mobile bị lỗi đã qua khi chạy lại sau sửa. Lần xác minh toàn bộ trên máy này dùng một worker và timeout mặc định.
+CI trên WebKit Linux ghi lỗi RSC khi bài duyệt hồ sơ rời trang và hủy request tải trước. Commit `24a794c` tắt tải trước trên liên kết quay sảnh. Lượt CI kế tiếp ghi nhận cùng hiện tượng ở request tải trước của một thẻ hồ sơ trên sảnh. Hai bài duyệt bố cục giờ trả 204 cho request RSC có header tải trước cùng origin. Điều hướng trực tiếp, request chơi thật và kiểm tra lỗi console vẫn hoạt động trong hai bài. Các bài điều hướng bằng liên kết giữ cấu hình tải trước của ứng dụng.
 
 ## Kết quả trên OpenNext
 

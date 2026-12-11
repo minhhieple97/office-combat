@@ -27,7 +27,7 @@ async function expectNoOverflow(page: Page) {
 }
 
 for (const [locale, theme] of [["vi", "light"], ["en", "dark"]] as const) {
-  test(`filters eight dossiers and fits expanded turns in ${locale} ${theme}`, async ({ page }) => {
+  test(`filters eight dossiers and fits expanded turns in ${locale} ${theme}`, async ({ baseURL, page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript((theme) => {
       localStorage.setItem("arena-audio-mode", "full");
@@ -41,6 +41,15 @@ for (const [locale, theme] of [["vi", "light"], ["en", "dark"]] as const) {
     });
     page.on("request", (request) => {
       if (new URL(request.url()).pathname.startsWith("/media/voice")) voiceRequests.push(request.url());
+    });
+    // This sweep opens each dossier directly. Leave click-triggered RSC and game requests live.
+    await page.route((url) => url.origin === baseURL && url.searchParams.has("_rsc"), async (route) => {
+      const headers = route.request().headers();
+      if (headers.rsc === "1" && headers["next-router-prefetch"] === "1") {
+        await route.fulfill({ status: 204 });
+      } else {
+        await route.fallback();
+      }
     });
     const copy = labels[locale];
     const format = page.getByRole("combobox", { name: copy.format });
