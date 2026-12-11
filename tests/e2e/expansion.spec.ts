@@ -26,30 +26,26 @@ async function expectNoOverflow(page: Page) {
   }), width)).toEqual({ fits: true, typingFields: 0 });
 }
 
+function collectPageErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (entry) => {
+    if (entry.type() === "error") errors.push(entry.text());
+  });
+  return errors;
+}
+
 for (const [locale, theme] of [["vi", "light"], ["en", "dark"]] as const) {
-  test(`filters eight dossiers and fits expanded turns in ${locale} ${theme}`, async ({ baseURL, page }) => {
+  test(`filters eight dossiers and fits expanded turns in ${locale} ${theme}`, async ({ context, page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addInitScript((theme) => {
+    await context.addInitScript((theme) => {
       localStorage.setItem("arena-audio-mode", "full");
       localStorage.setItem("theme", theme);
     }, theme);
     const voiceRequests: string[] = [];
-    const errors: string[] = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    page.on("console", (entry) => {
-      if (entry.type() === "error") errors.push(entry.text());
-    });
-    page.on("request", (request) => {
+    const lobbyErrors = collectPageErrors(page);
+    context.on("request", (request) => {
       if (new URL(request.url()).pathname.startsWith("/media/voice")) voiceRequests.push(request.url());
-    });
-    // This sweep opens each dossier directly. Leave click-triggered RSC and game requests live.
-    await page.route((url) => url.origin === baseURL && url.searchParams.has("_rsc"), async (route) => {
-      const headers = route.request().headers();
-      if (headers.rsc === "1" && headers["next-router-prefetch"] === "1") {
-        await route.fulfill({ status: 204 });
-      } else {
-        await route.fallback();
-      }
     });
     const copy = labels[locale];
     const format = page.getByRole("combobox", { name: copy.format });
@@ -79,20 +75,29 @@ for (const [locale, theme] of [["vi", "light"], ["en", "dark"]] as const) {
     await expectNoOverflow(page);
 
     for (const [index, slug] of dossiers.entries()) {
-      expect((await page.goto(`/${locale}/play/${slug}`, { waitUntil: "domcontentloaded" }))?.ok()).toBe(true);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expectNoOverflow(page);
-      if (index < 3) continue;
-      await page.getByRole("button", { name: copy.start, exact: true }).click();
-      await cast(page, "tactical", copy.play);
-      await expect(page.getByRole("note", { name: copy.twist })).toBeVisible();
-      for (const style of ["hard", "soft", "tactical"]) {
-        await card(page, style).click();
-        await expectNoOverflow(page);
+      const arena = await context.newPage();
+      const errors = collectPageErrors(arena);
+      try {
+        await arena.emulateMedia({ reducedMotion: "reduce" });
+        expect((await arena.goto(`/${locale}/play/${slug}`, { waitUntil: "domcontentloaded" }))?.ok()).toBe(true);
+        await expect(arena.getByRole("heading", { level: 1 })).toBeVisible();
+        await expectNoOverflow(arena);
+        if (index >= 3) {
+          await arena.getByRole("button", { name: copy.start, exact: true }).click();
+          await cast(arena, "tactical", copy.play);
+          await expect(arena.getByRole("note", { name: copy.twist })).toBeVisible();
+          for (const style of ["hard", "soft", "tactical"]) {
+            await card(arena, style).click();
+            await expectNoOverflow(arena);
+          }
+        }
+        expect(errors).toEqual([]);
+      } finally {
+        await arena.close();
       }
     }
     expect(voiceRequests).toEqual([]);
-    expect(errors).toEqual([]);
+    expect(lobbyErrors).toEqual([]);
   });
 }
 
