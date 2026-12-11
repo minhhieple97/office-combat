@@ -12,7 +12,7 @@ cleanup() {
     kill -- "-$worker_pid" 2>/dev/null || true
     wait "$worker_pid" 2>/dev/null || true
   fi
-  rm -rf -- "$run_dir/state" "$run_dir/fixture.env" "$run_dir/wrangler.json"
+  rm -rf -- "$run_dir/state" "$run_dir/fixture.env" "$run_dir/wrangler.json" "$run_dir/.wrangler"
   echo "Evidence: $run_dir"
 }
 trap cleanup EXIT
@@ -21,7 +21,8 @@ trap 'exit 143' TERM
 
 exec > >(tee "$run_dir/pipeline.log") 2>&1
 export WRANGLER_SEND_METRICS=false
-unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL
+unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL \
+  NEXT_PUBLIC_SUPPORT_TIP_BANK NEXT_PUBLIC_SUPPORT_TIP_ACCOUNT NEXT_PUBLIC_SUPPORT_TIP_RECIPIENT
 
 git rev-parse HEAD
 pnpm cf-typegen
@@ -76,9 +77,10 @@ curl -fsS "$base_url/api/v1/scenarios?locale=vi" > "$run_dir/scenarios.json"
 node --input-type=module - "$run_dir/scenarios.json" <<'JS'
 import { readFileSync } from "node:fs";
 const { ok, data } = JSON.parse(readFileSync(process.argv[2], "utf8"));
-if (!ok || !data.some(({ slug, isPremium }) => slug === "late-night-ping" && !isPremium)
+if (!ok || data.length !== 8
+  || !data.some(({ slug, isPremium }) => slug === "late-night-ping" && !isPremium)
   || !data.some(({ slug, isPremium }) => slug === "salary-freeze" && isPremium)) {
-  throw new Error("Workerd did not load the expected free and premium seed fixtures.");
+  throw new Error("Workerd did not load the expected 8-dossier free and premium seed fixtures.");
 }
 JS
 
