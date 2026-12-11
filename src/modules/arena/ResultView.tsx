@@ -14,6 +14,7 @@ import { compareChallengeScore } from "@/domain/engine/pressure-rules";
 import type { ScenarioSummary } from "@/domain/entities/scenario.entity";
 import { Link } from "@/i18n/navigation";
 import { CopyButton } from "@/modules/shared/CopyButton";
+import { SupportTipAfterMatch } from "@/modules/support/SupportTipDialog";
 import type { ArenaMotion } from "./arena-motion";
 import { soundManager } from "./audio/sound-manager";
 import { GhostResult } from "./GhostReceipt";
@@ -68,6 +69,7 @@ export function ResultView({ result, scenario, nextSlug, stampFx, holoFx, challe
       <LootPanel loot={loot} holoFx={holoFx} motion={motion} />
       <TemplatePanel loot={loot} />
       <ResultActions result={result} scenario={scenario} nextSlug={nextSlug} challenge={challenge} />
+      <SupportTipAfterMatch matchId={result.matchId} />
     </div>
   );
 }

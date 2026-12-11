@@ -204,6 +204,26 @@
     "qrError": "Không tải được mã QR. Dùng liên kết bên dưới.",
     "openQr": "Mở ảnh QR"
   },
+  "SupportTip": {
+    "open": "Mời trà đá",
+    "title": "Phiếu Mời Trà Đá",
+    "description": "Chọn mức mời rồi quét mã hoặc sao chép thông tin chuyển khoản.",
+    "amount": "Mức mời",
+    "tea": "Trà đá",
+    "juice": "Nước mía",
+    "custom": "Tùy tâm",
+    "qr": "Mã QR · {tier}",
+    "save": "Nhấn giữ ảnh QR để lưu về máy",
+    "example": "Mã QR và tài khoản mẫu dùng để thử giao diện.",
+    "bank": "Ngân hàng",
+    "recipient": "Chủ tài khoản",
+    "account": "Số tài khoản",
+    "note": "Nội dung chuyển khoản",
+    "copyAccount": "Sao chép số tài khoản",
+    "copyNote": "Sao chép nội dung chuyển khoản",
+    "acknowledge": "Tôi đã mời rồi 🧊",
+    "thanks": "Cảm ơn bạn đã mời trà đá!"
+  },
   "Expansion": {
     "witness": "Chứng kiến",
     "twist": "Đổi kèo",

@@ -102,8 +102,15 @@ test("VietQR dialog uses the server order and the audio sheet is reachable after
   expect(cookies?.some((header) => header.includes("arena_guest=") && /; SameSite=Lax/i.test(header))).toBe(true);
   const guest = (await context.cookies()).find(({ name }) => name === "arena_guest");
   expect(guest).toMatchObject({ httpOnly: true, path: "/" });
+  const checkout = page.getByRole("article").getByRole("button", { name: "Mở khóa Pro" });
+  if (await checkout.count() === 0) {
+    expect(process.env.E2E_SEPAY_CONFIGURED).not.toBe("1");
+    expect((await page.request.post("/api/v1/payment")).status()).toBe(503);
+    await openAudioSettings(page);
+    return;
+  }
   const result = page.waitForResponse((res) => res.url().endsWith("/api/v1/payment") && res.request().method() === "POST");
-  await page.getByRole("banner").getByRole("button", { name: "Mở khóa Pro" }).click();
+  await checkout.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("49.000 ₫")).toBeVisible();
   const response = await result;
@@ -130,9 +137,16 @@ test("VietQR dialog uses the server order and the audio sheet is reachable after
   }
   await noOverflow(page);
   await dialog.getByRole("button", { name: "Đóng", exact: true }).click();
+  if (process.env.E2E_SEPAY_WEBHOOK_SECRET) {
+    await expect(page.getByRole("link", { name: "Lương đóng băng, KPI vẫn chạy", exact: true })).toBeVisible();
+  }
+  await openAudioSettings(page);
+});
+
+async function openAudioSettings(page: Page) {
   await page.getByRole("button", { name: "Cài đặt âm thanh" }).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Chỉ hiệu ứng · SFX" })).toBeVisible();
-});
+}
 
 test("reload and both locale switches retain the same match and round", async ({ page, browser, isMobile }) => {
   const starts: string[] = [];

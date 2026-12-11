@@ -204,6 +204,26 @@
     "qrError": "Could not load the QR code. Open it using the link below.",
     "openQr": "Open QR image"
   },
+  "SupportTip": {
+    "open": "Buy us a drink",
+    "title": "Iced tea invitation",
+    "description": "Choose a tip, then scan the code or copy the transfer details.",
+    "amount": "Tip amount",
+    "tea": "Iced tea",
+    "juice": "Sugarcane juice",
+    "custom": "Any amount",
+    "qr": "QR code · {tier}",
+    "save": "Press and hold the QR image to save it",
+    "example": "Example QR code and account for testing.",
+    "bank": "Bank",
+    "recipient": "Account holder",
+    "account": "Account number",
+    "note": "Transfer reference",
+    "copyAccount": "Copy account number",
+    "copyNote": "Copy transfer reference",
+    "acknowledge": "I've sent a tip 🧊",
+    "thanks": "Thanks for the iced tea!"
+  },
   "Expansion": {
     "witness": "Witness",
     "twist": "Plot twist",

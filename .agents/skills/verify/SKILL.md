@@ -15,7 +15,7 @@ pnpm exec playwright install --with-deps chromium webkit
 .agents/skills/verify/verify.sh
 ```
 
-The runner executes `cf-typegen`, typecheck, lint, unit and integration, then builds OpenNext. It migrates and seeds a fresh local D1, marks `salary-freeze` as premium for the checkout fixture, and starts the emitted Worker on a loopback port chosen by Wrangler. Local Turnstile bypass and a dummy SePay account exist only in this run. One verification run at a time can use the checkout because Next and OpenNext share build paths. Use a separate worktree for a concurrent build. Use a checkout free of production dotenv files.
+The runner executes `cf-typegen`, typecheck, lint, unit and integration, then builds OpenNext with the Vietnamese support tip enabled. It migrates and seeds a fresh local D1, marks `salary-freeze` as premium for the checkout fixture, and starts the emitted Worker on a loopback port chosen by Wrangler. Local Turnstile bypass and a dummy SePay account exist only in this run. One verification run at a time can use the checkout because Next and OpenNext share build paths. Use a separate worktree for a concurrent build. Use a checkout free of production dotenv files.
 
 On hosts unsupported by Playwright, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to a working Chrome binary. A trusted loopback Playwright WebKit browser server from the repo's installed Playwright version can be supplied in `PLAYWRIGHT_WEBKIT_WS_ENDPOINT`. The browser host must reach the runner's loopback app URL. A release run requires all four projects at 375px mobile and 1440px desktop.
 

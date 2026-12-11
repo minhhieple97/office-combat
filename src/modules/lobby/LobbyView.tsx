@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { BossAvatar } from "@/modules/shared/BossAvatar";
 import { CheckoutDialog } from "@/modules/shared/CheckoutDialog";
 import { BottomNav, SiteHeader } from "@/modules/shared/SiteChrome";
+import { SupportTipTrigger } from "@/modules/support/SupportTipDialog";
 
 const filterClass = "min-h-11 w-full rounded-xl border-2 border-brutal bg-card px-2 text-base font-bold text-card-foreground shadow-brutal sm:text-sm";
 const subscribeToHydration = () => () => {};
@@ -57,12 +58,13 @@ export function LobbyView({ scenarios, hasPro }: { scenarios: ScenarioSummary[];
     (topic === "all" || topic === topicOf(scenario)));
   return (
     <>
-      <SiteHeader actions={<CheckoutDialog compact initiallyPaid={hasPro} />} />
+      <SiteHeader />
       <main className="app-frame screen-content">
         <section className="evidence-brief brutal-panel grid gap-2 p-4 sm:p-6">
           <h1 className="text-[1.75rem] leading-snug font-black sm:text-4xl">{t("heading")}</h1>
           <p className="flex items-center gap-2 font-black"><Paperclip size={20} aria-hidden />{e("title")}</p>
           <p className="max-w-prose text-sm leading-snug">{e("brief")}</p>
+          <SupportTipTrigger />
         </section>
         <fieldset disabled={!filtersReady} className="my-5 grid grid-cols-2 gap-3 sm:max-w-md">
           <label className="grid min-w-0 gap-1">

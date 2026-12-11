@@ -11,6 +11,7 @@ export default defineConfig({
   webServer: externalURL ? undefined : {
     command: "pnpm dev --port 3100",
     url: `${baseURL}/api/v1/health`,
+    env: { NEXT_PUBLIC_SUPPORT_TIP_ENABLED: "true" },
     reuseExistingServer: !process.env.CI,
   },
   projects: [

@@ -72,17 +72,20 @@ export function CheckoutDialog({ compact = false, initiallyPaid = false }: { com
     const id = window.setInterval(async () => {
       try {
         const { paid } = await api<{ paid: boolean }>("payment", { signal: controller.signal });
-        if (paid && !controller.signal.aborted) {
-          setState({ status: "paid" });
-          router.refresh();
-        }
+        if (paid && !controller.signal.aborted) setState({ status: "paid" });
       } catch { /* A later poll can recover from a transient connection error. */ }
     }, 2500);
     return () => { window.clearInterval(id); controller.abort(); };
-  }, [open, state.status, router]);
+  }, [open, state.status]);
+
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    if (next && state.status !== "pending" && state.status !== "paid") void createOrder();
+    if (!next && state.status === "paid" && !initiallyPaid) router.refresh();
+  }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (next && state.status !== "pending" && state.status !== "paid") void createOrder(); }}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild><Button type="button" size={compact ? "icon" : "default"} aria-label={t(state.status === "paid" ? "paid" : "open")}>
         <Crown size={19} aria-hidden /> {!compact && t("open")}
       </Button></DialogTrigger>

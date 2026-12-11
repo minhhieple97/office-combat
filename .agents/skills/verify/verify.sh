@@ -26,7 +26,7 @@ unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_KEY CLOUDFLARE_E
 git rev-parse HEAD
 pnpm cf-typegen
 pnpm test
-pnpm exec opennextjs-cloudflare build
+NEXT_PUBLIC_SUPPORT_TIP_ENABLED=true pnpm exec opennextjs-cloudflare build
 
 cat > "$run_dir/fixture.env" <<'ENV'
 TURNSTILE_ALLOW_LOCAL=true

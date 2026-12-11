@@ -107,6 +107,10 @@ body {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
+@keyframes support-tip-thanks {
+  from { opacity: .65; transform: translateY(4px); }
+}
+
 .arena-layout {
   display: grid;
   gap: 16px;

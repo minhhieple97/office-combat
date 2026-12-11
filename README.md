@@ -60,6 +60,20 @@ Mở [http://localhost:8789/vi](http://localhost:8789/vi). Bật **Chỉ hiệu 
 
 [Đọc quyết định cân bằng và giới hạn thiết bị đã kiểm tra](docs/evolution-decisions.md)
 
+## Phiếu Mời Trà Đá
+
+Phiếu mặc định tắt. Để thử với QR mẫu trên tiếng Việt, đặt `NEXT_PUBLIC_SUPPORT_TIP_ENABLED=true` trong `.env.local` rồi khởi động lại `pnpm dev`. Mở **Mời trà đá** trong Sảnh hoặc chơi tới màn Kết quả của ván thứ 4 đến thứ 6. Nếu đóng phiếu tự động, phiếu nhắc lại sau thêm 10 ván. **Tôi đã mời rồi 🧊** tắt nhắc tự động trên trình duyệt đó.
+
+Để dùng VietQR thật, thay ba ảnh PNG dưới đây bằng ảnh do ngân hàng cấp. Giữ nguyên tên file. QR mẫu quét ra chữ để thử giao diện.
+
+| File | Số tiền | Nội dung chuyển khoản |
+| --- | --- | --- |
+| [`public/images/support/qr-5k.png`](public/images/support/qr-5k.png) | 5.000đ | `MOI TRA DA` |
+| [`public/images/support/qr-10k.png`](public/images/support/qr-10k.png) | 10.000đ | `MOI NUOC MIA` |
+| [`public/images/support/qr-custom.png`](public/images/support/qr-custom.png) | Để trống | `MOI NUOC` |
+
+Đặt `NEXT_PUBLIC_SUPPORT_TIP_BANK`, `NEXT_PUBLIC_SUPPORT_TIP_ACCOUNT` và `NEXT_PUBLIC_SUPPORT_TIP_RECIPIENT` theo đúng ba ảnh. Các biến này hiển thị công khai. Khi bỏ trống, giao diện dùng dữ liệu mẫu `MB Bank`, `0000000000` và `TAI KHOAN MAU`. Kiểm tra mã bằng ứng dụng ngân hàng trước khi bật cờ cho bản phát hành. Build lại Next.js mỗi khi đổi cờ, tài khoản hoặc ảnh. Phiếu chạy trên trình duyệt và không cần cấu hình SePay.
+
 ## Kiểm chứng
 
 Chạy `pnpm test` để kiểm tra kiểu, lint, unit test và integration test. Khi cần kiểm tra cả bản build và trình duyệt, chạy verifier của repo.
